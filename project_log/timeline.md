@@ -1,0 +1,54 @@
+# Timeline (live sync board)
+
+> This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
+> **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
+
+**Last updated:** 2026-11-17 by Achintya
+**Deadlines:** final report TBD · video TBD
+
+---
+
+## Current step: Step 0 (Setup), Week 1
+
+**Exit gate:** schemas approved · D-010 to D-013 decided · layout applied · raw counts reproduced · `pytest` green
+**Open decisions blocking this step:** D-010, D-011, D-012, D-013
+
+---
+
+## Achintya (weather + rule mining)
+
+**Now:** Step 0. Opening the `s0-conventions` PR (CLAUDE.md, .gitignore, project_log/). After it merges, drafting `src/schemas.py`, `requirements.txt`, and `tests/test_schemas.py` on `s0-setup`.
+**Next:** Step 1. Weather cleaning to `weather_hourly.parquet` on `s1-weather-clean`. First, confirm the LCDv2 `DATE` timezone.
+**Waiting on:** nothing
+**Armaan is waiting on me for:** the `s0-conventions` PR, then the `s0-setup` PR for review
+
+**Log**
+- 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
+
+---
+
+## Armaan (flights + prediction)
+
+**Now:** review and approve the `s0-conventions` PR. Then, on `s0-repro`, rerun the download scripts and check row counts against `test_log.md`.
+**Next:** review the `s0-setup` PR (schemas and D-010 to D-013). Then Step 1, flights cleaning to `flights_clean.parquet` with `cutoff_ts`, on `s1-flights-clean`.
+**Waiting on:** Achintya's `s0-conventions` PR
+**Achintya is waiting on me for:** nothing yet (Achintya's Step 2 will need my `cutoff_ts`)
+
+**Log**
+- 
+
+---
+
+## Schedule
+
+Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merged · ⛔ blocked
+
+| Step | Target | Achintya | Armaan | Merged on |
+|---|---|---|---|---|
+| 0. Setup | Nov 17 – 19 | 🔄 | ⬜ | |
+| 1. Clean | Nov 19 – 23 | ⬜ | ⬜ | |
+| 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
+| 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
+| 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
+| 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
+| 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
