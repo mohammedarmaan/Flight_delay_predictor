@@ -17,7 +17,7 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 0. The `s0-setup` work is done locally (D-013 layout, `src/schemas.py`, `requirements.txt`, tests: 63 passed). Opening the PR for Armaan's review. D-014 (schemas v1) needs both approvals.
+**Now:** Step 0. The `s0-setup` work is done locally (D-013 layout, `src/schemas.py`, `requirements.txt`, tests: 63 passed). In review as PR #1 (`s0-setup` into `main`). D-014 (schemas v1) needs both approvals.
 **Next:** Step 1. Weather cleaning to `weather_hourly.parquet` on `s1-weather-clean`. First, confirm the LCDv2 `DATE` timezone.
 **Waiting on:** Armaan's review of the `s0-setup` PR and approval of D-014, plus his raw-count check on his machine
 **Armaan is waiting on me for:** the `s0-setup` PR for review
@@ -25,7 +25,7 @@
 **Log**
 - 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
 - 2026-12-07: pushed the conventions scaffold to `main` (no PR). D-010 to D-013 approved by both (D-012 revised). Step 0 has no open decisions left.
-- 2026-12-07: applied the D-013 layout, drafted `src/schemas.py` (D-014 proposed), and added `requirements.txt`, `pytest.ini` and `tests/test_schemas.py`. 63 tests pass. Raw counts reproduced on my machine.
+- 2026-12-07: applied the D-013 layout, drafted `src/schemas.py` (D-014 proposed), and added `requirements.txt`, `pytest.ini` and `tests/test_schemas.py`. 63 tests pass. Raw counts reproduced on my machine. Opened PR #1 for review.
 
 ---
 
@@ -47,7 +47,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 
 | Step | Target | Achintya | Armaan | Merged on |
 |---|---|---|---|---|
-| 0. Setup | Nov 17 – 19 | 🔄 | ⬜ | |
+| 0. Setup | Nov 17 – 19 | 👀 | ⬜ | |
 | 1. Clean | Nov 19 – 23 | ⬜ | ⬜ | |
 | 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
