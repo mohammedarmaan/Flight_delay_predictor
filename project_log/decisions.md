@@ -75,3 +75,15 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Move the stray `On_Time_Reporting_Carrier_On_Time_Performance…` folder into `data/raw/` (or delete it).
   - Fold `helper.py` into `src/utils/`.
 - **Approved by:** [x] Achintya [x] Armaan
+
+### D-014: Schemas v1 (`src/schemas.py`)
+- **Status:** PROPOSED
+- **Proposal:** Adopt the draft in `src/schemas.py` as the handoff contract. Key choices:
+  - Column names are snake_case. Every `*_utc` column and `cutoff_ts` is `datetime64[ns, UTC]`. `flight_date` stays BTS's local calendar date (tz-naive), because it is used only for the D-005 split.
+  - Flight primary key: (`flight_date`, `carrier`, `flight_number`, `origin`, `sched_dep_utc`).
+  - Five schemas: `flights_all` (all airports, with cancelled and diverted, per D-012), `flights_clean`, `weather_hourly`, `features`, `transactions`.
+  - Every column has a role: key, target, feature, never_feature, mining_only, or meta. `validate()` rejects any never-feature or mining-only column in `features`.
+  - `weather_hourly` is keyed on (`airport`, `hour_end_utc`) and keeps `obs_time_utc` (≤ `hour_end_utc`), so leakage tests can check which observation was used.
+  - `validate()` checks the exact column set and order, dtypes, non-null columns, a unique primary key, and sort order, and reports every problem at once.
+  - The `features` column list is a draft. The final list is still a Step 2 decision, and trace-precipitation encoding and the cause tie rule are Step 1 and Step 3 decisions.
+- **Approved by:** [ ] Achintya [ ] Armaan

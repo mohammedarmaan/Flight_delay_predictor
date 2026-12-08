@@ -3,7 +3,7 @@ Download BTS Reporting Carrier On-Time Performance data (prezipped monthly files
 for Jan 2024 - Dec 2025, keep only the project columns, and save as Parquet.
 
 Requirements:  pip install requests pandas pyarrow
-Run:           python download_bts.py
+Run:           python scripts/download_bts.py   (from the repo root)
 """
 import os
 import time
