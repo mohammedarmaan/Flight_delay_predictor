@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-11-17 by Achintya
+**Last updated:** 2026-12-07 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -17,13 +17,14 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 0. Opening the `s0-conventions` PR (CLAUDE.md, .gitignore, project_log/). After it merges, drafting `src/schemas.py`, `requirements.txt`, and `tests/test_schemas.py` on `s0-setup`.
+**Now:** Step 0. Conventions are on `main` and D-010 to D-013 are approved. Next up on `s0-setup`: draft `src/schemas.py`, `requirements.txt`, and `tests/test_schemas.py`, and apply the D-013 layout.
 **Next:** Step 1. Weather cleaning to `weather_hourly.parquet` on `s1-weather-clean`. First, confirm the LCDv2 `DATE` timezone.
 **Waiting on:** nothing
-**Armaan is waiting on me for:** the `s0-conventions` PR, then the `s0-setup` PR for review
+**Armaan is waiting on me for:** the `s0-setup` PR for review
 
 **Log**
 - 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
+- 2026-12-07: pushed the conventions scaffold to `main` (no PR). D-010 to D-013 approved by both (D-012 revised). Step 0 has no open decisions left.
 
 ---
 

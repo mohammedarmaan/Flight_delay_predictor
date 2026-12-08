@@ -91,7 +91,7 @@ Armaan's step 1 must be merged first, because Achintya's join needs `cutoff_ts`.
 - **Schedule:** departure hour, day of week, month, weekend.
 - **Route:** carrier, origin, destination, distance bin.
 - **Congestion:** departures and arrivals scheduled at the origin in that hour, from `flights_all`.
-- **Previous leg** per D-012: `prev_leg_status` ∈ {arrived_on_time, arrived_late, departed_late_not_arrived, not_departed_at_cutoff, no_prev_leg}, plus the previous leg's departure delay when it is known at the cutoff, and the scheduled turnaround time.
+- **Previous leg** per D-012 (approved 2026-12-07; the full definition is in `decisions.md`): `prev_leg_status` ∈ {arrived_on_time, arrived_late, in_air_dep_late, in_air_dep_on_time, not_departed, no_prev_leg}, plus `prev_leg_known_delay_min` and `sched_turnaround_min`. The lookup runs on all airports, not just the top 30.
 
 ### Achintya: `src/weather/features.py`
 - **Origin weather** from the latest hour at or before `cutoff_ts`, plus 3-hour precipitation and snow totals ending at the cutoff.
