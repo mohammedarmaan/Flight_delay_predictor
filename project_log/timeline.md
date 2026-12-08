@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-07 by Achintya
+**Last updated:** 2026-12-08 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -26,6 +26,7 @@
 - 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
 - 2026-12-07: pushed the conventions scaffold to `main` (no PR). D-010 to D-013 approved by both (D-012 revised). Step 0 has no open decisions left.
 - 2026-12-07: applied the D-013 layout, drafted `src/schemas.py` (D-014 proposed), and added `requirements.txt`, `pytest.ini` and `tests/test_schemas.py`. 63 tests pass. Raw counts reproduced on my machine. Opened PR #1 for review.
+- 2026-12-08: checked LCDv2 `DATE` against the data: it is LST with no DST, so D-011 holds (note added). Found that LCDv2 is metric, so the `weather_hourly` columns were renamed in PR #1 (D-014). 65 tests pass.
 
 ---
 

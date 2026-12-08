@@ -41,6 +41,10 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `2400` is treated as 00:00 on the next day.
   - Arrivals earlier than departures roll to the next day.
 - **Approved by:** [x] Achintya [x] Armaan
+- **Verified (2026-12-08, Achintya):** LCDv2 `DATE` is local standard time with a fixed offset and no DST, as assumed. The v2 doc page is a 404, so this was checked against our own files:
+  - FM-12 (SYNOP) reports at ATL, ORD, DEN, PHX and SEA fall on the 3-hourly UTC synoptic hours after the standard offset, in both January and July.
+  - The daily temperature cycle on the file's clock peaks at 12:00–15:00 and bottoms at 03:00–07:00 (local time, not UTC), and does not jump an hour at the DST changes.
+  - Known artifact: on each DST-change day, 02:xx is missing (spring) and 01:xx appears twice (fall) at every airport, including PHX. This is NOAA processing, not a clock shift. Step 1 handles it as one missing hour and one duplicate timestamp.
 
 ### D-012: Previous-leg feature
 - **Status:** APPROVED (2026-12-07)
@@ -84,6 +88,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Five schemas: `flights_all` (all airports, with cancelled and diverted, per D-012), `flights_clean`, `weather_hourly`, `features`, `transactions`.
   - Every column has a role: key, target, feature, never_feature, mining_only, or meta. `validate()` rejects any never-feature or mining-only column in `features`.
   - `weather_hourly` is keyed on (`airport`, `hour_end_utc`) and keeps `obs_time_utc` (≤ `hour_end_utc`), so leakage tests can check which observation was used.
+  - Weather values stay in LCDv2's metric units, and the names carry the unit: `temp_c`, `dew_point_c`, `wind_speed_ms`, `wind_gust_ms`, `visibility_km`, `altimeter_hpa`, `precip_mm` (and `*_precip_3h_mm` in `features`). Checked against the data on 2026-12-08. The first draft wrongly assumed °F/mph/mi/inHg/in.
   - `validate()` checks the exact column set and order, dtypes, non-null columns, a unique primary key, and sort order, and reports every problem at once.
   - The `features` column list is a draft. The final list is still a Step 2 decision, and trace-precipitation encoding and the cause tie rule are Step 1 and Step 3 decisions.
 - **Approved by:** [ ] Achintya [ ] Armaan

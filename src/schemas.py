@@ -157,15 +157,16 @@ FLIGHTS_CLEAN = Schema(
 # ---------------------------------------------------------------------------
 
 WEATHER_VALUE_COLUMNS: Tuple[Column, ...] = (
-    Column("temp_f", "float64", True, "feature", "HourlyDryBulbTemperature (deg F)"),
-    Column("dew_point_f", "float64", True, "feature", "HourlyDewPointTemperature (deg F)"),
+    # LCDv2 reports metric units; values are kept as reported (checked 2026-12-08).
+    Column("temp_c", "float64", True, "feature", "HourlyDryBulbTemperature (deg C)"),
+    Column("dew_point_c", "float64", True, "feature", "HourlyDewPointTemperature (deg C)"),
     Column("rel_humidity_pct", "float64", True, "feature", "HourlyRelativeHumidity (%)"),
-    Column("wind_speed_mph", "float64", True, "feature", "HourlyWindSpeed (mph)"),
-    Column("wind_gust_mph", "float64", True, "feature", "HourlyWindGustSpeed (mph); NaN when no gust reported"),
+    Column("wind_speed_ms", "float64", True, "feature", "HourlyWindSpeed (m/s)"),
+    Column("wind_gust_ms", "float64", True, "feature", "HourlyWindGustSpeed (m/s); NaN when no gust reported"),
     Column("wind_dir_deg", "float64", True, "feature", "HourlyWindDirection (deg); NaN for VRB or calm"),
-    Column("visibility_mi", "float64", True, "feature", "HourlyVisibility (statute miles)"),
-    Column("altimeter_inhg", "float64", True, "feature", "HourlyAltimeterSetting (inHg)"),
-    Column("precip_in", "float64", True, "feature", "HourlyPrecipitation (in); trace encoding decided in Step 1"),
+    Column("visibility_km", "float64", True, "feature", "HourlyVisibility (km); reported values cap at 16.09 (10 mi)"),
+    Column("altimeter_hpa", "float64", True, "feature", "HourlyAltimeterSetting (hPa)"),
+    Column("precip_mm", "float64", True, "feature", "HourlyPrecipitation (mm); trace encoding decided in Step 1"),
     Column("wx_rain", "boolean", True, "feature", "PresentWeatherType has RA/DZ/SH"),
     Column("wx_snow", "boolean", True, "feature", "PresentWeatherType has SN/SG/PL/GS"),
     Column("wx_thunder", "boolean", True, "feature", "PresentWeatherType has TS"),
@@ -203,7 +204,7 @@ def _wx_feature_block(prefix: str) -> Tuple[Column, ...]:
         for c in WEATHER_VALUE_COLUMNS
     ]
     cols += [
-        Column(f"{prefix}_precip_3h_in", "float64", True, "feature", f"{prefix}: precipitation in the 3h ending at cutoff_ts"),
+        Column(f"{prefix}_precip_3h_mm", "float64", True, "feature", f"{prefix}: precipitation (mm) in the 3h ending at cutoff_ts"),
         Column(f"{prefix}_snow_hours_3h", "Int8", True, "feature", f"{prefix}: hours with snow in the 3h ending at cutoff_ts"),
         Column(f"{prefix}_wx_missing", "boolean", False, "feature", f"{prefix}: no usable weather at cutoff_ts"),
     ]

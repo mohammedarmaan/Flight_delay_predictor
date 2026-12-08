@@ -77,6 +77,14 @@ def test_flights_clean_target_not_nullable():
     assert not S.FLIGHTS_CLEAN.column("arr_del15").nullable
 
 
+@pytest.mark.parametrize("schema", [S.WEATHER_HOURLY, S.FEATURES], ids=["weather_hourly", "features"])
+def test_weather_columns_use_metric_units(schema):
+    """LCDv2 reports metric units (checked 2026-12-08); no imperial weather column names."""
+    imperial = ("_f", "_mph", "_inhg", "_in", "_mi")
+    weather = [n for n in schema.names if n != "distance_mi"]
+    assert not [n for n in weather if n.endswith(imperial)]
+
+
 def test_prev_leg_statuses_match_d012():
     desc = S.FEATURES.column("prev_leg_status").description
     assert all(status in desc for status in S.PREV_LEG_STATUSES)
@@ -124,8 +132,8 @@ def test_rejects_wrong_column_order():
 
 def test_rejects_wrong_dtype():
     df = _valid_frame(S.WEATHER_HOURLY)
-    df["temp_f"] = df["temp_f"].astype("string")
-    _expect_error(df, S.WEATHER_HOURLY, "temp_f: dtype")
+    df["temp_c"] = df["temp_c"].astype("string")
+    _expect_error(df, S.WEATHER_HOURLY, "temp_c: dtype")
 
 
 def test_rejects_naive_timestamp():
