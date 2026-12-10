@@ -99,8 +99,8 @@ _FLIGHT_BODY: Tuple[Column, ...] = (
     Column("dest", "string", False, "feature", "Destination IATA code"),
     Column("origin_tz", "string", False, "meta", "IANA timezone of origin"),
     Column("dest_tz", "string", False, "meta", "IANA timezone of destination"),
-    Column("sched_arr_utc", UTC, False, "key", "Scheduled arrival (CRSArrTime) in UTC; > sched_dep_utc"),
-    Column("cutoff_ts", UTC, False, "key", "sched_dep_utc - 2h (D-003)"),
+    Column("sched_arr_utc", UTC, False, "meta", "Scheduled arrival (CRSArrTime) in UTC; > sched_dep_utc"),
+    Column("cutoff_ts", UTC, False, "meta", "sched_dep_utc - 2h (D-003)"),
     Column("crs_elapsed_min", "float64", True, "feature", "Scheduled block time in minutes"),
     Column("distance_mi", "float64", False, "feature", "Great-circle distance in miles"),
     Column("distance_group", "Int8", False, "feature", "BTS DistanceGroup (250-mile bins)"),
@@ -137,7 +137,9 @@ FLIGHTS_ALL = Schema(
     primary_key=FLIGHT_KEY,
     sort_by=("sched_dep_utc", "carrier", "flight_number", "origin"),
     notes="All airports (not only top-30), including cancelled and diverted flights. "
-          "Source for previous-leg lookup (D-012) and scheduled-traffic counts.",
+          "Source for previous-leg lookup (D-012) and scheduled-traffic counts. "
+          "Raw BTS has one key collision (two cancelled F9 3237 JFK rows, 2026-01-04, no tail "
+          "number): Step 1 keeps the first after sorting by key then dest, and logs the drop count.",
 )
 
 FLIGHTS_CLEAN = Schema(
@@ -206,7 +208,10 @@ def _wx_feature_block(prefix: str) -> Tuple[Column, ...]:
     cols += [
         Column(f"{prefix}_precip_3h_mm", "float64", True, "feature", f"{prefix}: precipitation (mm) in the 3h ending at cutoff_ts"),
         Column(f"{prefix}_snow_hours_3h", "Int8", True, "feature", f"{prefix}: hours with snow in the 3h ending at cutoff_ts"),
-        Column(f"{prefix}_wx_missing", "boolean", False, "feature", f"{prefix}: no usable weather at cutoff_ts"),
+        Column(f"{prefix}_wx_missing", "boolean", False, "feature", f"{prefix}: no usable weather at cutoff_ts"
+               + (". Also true when the destination is outside the top 30 (no station; ~44% of flights), "
+                  "so it mixes 'not covered' with 'station gap'. Splitting the two is a Step 2 decision"
+                  if prefix == "dest" else "")),
     ]
     return tuple(cols)
 
@@ -215,7 +220,7 @@ FEATURES = Schema(
     name="features",
     path="data/features/features.parquet",
     columns=FLIGHT_KEY_COLUMNS + (
-        Column("cutoff_ts", UTC, False, "key", "sched_dep_utc - 2h"),
+        Column("cutoff_ts", UTC, False, "meta", "sched_dep_utc - 2h"),
         Column("arr_del15", "Int8", False, "target", "Target"),
         # Armaan: schedule and route
         Column("dest", "string", False, "feature", "Destination IATA code"),
@@ -334,8 +339,10 @@ def validate(df: pd.DataFrame, schema: Schema, check_sorted: bool = True) -> pd.
 
     sort_cols = [c for c in schema.sort_by if c in df.columns]
     if check_sorted and len(sort_cols) == len(schema.sort_by) and len(df) > 1:
-        expected = df.sort_values(list(schema.sort_by), kind="mergesort").index
-        if not df.index.equals(expected):
+        # Compare values, not index labels: labels can repeat (e.g. after pd.concat).
+        actual = df[list(schema.sort_by)].reset_index(drop=True)
+        expected = actual.sort_values(list(schema.sort_by), kind="mergesort").reset_index(drop=True)
+        if not actual.equals(expected):
             problems.append(f"rows not sorted by {schema.sort_by}")
 
     if problems:

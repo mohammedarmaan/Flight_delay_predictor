@@ -98,3 +98,9 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   4. Nit: `sched_arr_utc` and `cutoff_ts` have role `key` but aren't part of the key. `meta` fits the role definitions better. No behaviour changes either way.
   - Not schema issues, but found in the same check and handled in Step 1 (`src/flights/`): 1 kept flight has null `ArrDel15` (YX 5859 JFK→MVY, 2025-09-06; departed, no arrival time). It must be dropped because `arr_del15` is non-null in `flights_clean`. Also 5 null `CRSElapsedTime` (nullable, OK), 47,217 null or empty `Tail_Number` (→ `no_prev_leg`), 2 `CRSDepTime` = 2400 (D-011), and 365 distinct airports need a timezone.
 - **Approved by:** [ ] Achintya [ ] Armaan
+- **Response to Armaan's review (2026-12-10, Achintya), fixed in PR #1:**
+  1. Key collision in `flights_all`: agree with option (b). The key stays the same. Step 1 drops exact-key duplicates (keeping the first after sorting by key then `dest`) and logs the count; this is noted in `FLIGHTS_ALL.notes`. Confirmed on my machine: the only collision is F9 3237 JFK 2026-01-04 0659 (CVG and LAS, both cancelled, no tail).
+  2. Sort-check bug: reproduced. `validate()` now compares the sort-column values with the index reset, so repeated or shuffled index labels no longer matter. Added `test_rejects_unsorted_rows_with_repeated_index_labels` and `test_sorted_rows_with_shuffled_index_labels_pass`.
+  3. `dest_wx_missing`: the description now says it also covers destinations outside the top 30 (~44%). Splitting that into a separate coverage flag stays a Step 2 decision.
+  4. Roles: `sched_arr_utc` and `cutoff_ts` are now `meta`. Added `test_key_role_only_on_primary_key_columns`.
+  - `pytest`: 72 passed.
