@@ -3,8 +3,8 @@ Download NOAA LCD v2 station-year weather files for the busiest airports in your
 BTS data (2024-2026), keep the hourly columns, and save as Parquet.
 
 Requirements:  pip install requests pandas pyarrow
-Run:           python download_weather.py
-Assumes the BTS Parquet files are in data/clean/ (from download_bts.py).
+Run:           python scripts/download_weather.py   (from the repo root)
+Assumes the BTS Parquet files are in data/clean/ (from scripts/download_bts.py).
 """
 import glob
 import io

@@ -27,30 +27,80 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya [x] Armaan
 
 ### D-010: How data is shared
-- **Status:** PROPOSED
+- **Status:** APPROVED (2026-12-07)
 - **Proposal:** Each member reruns the download scripts and regenerates every intermediate file from committed code. Use a shared Drive folder only for any stage that takes more than about 30 minutes to run.
 - **Why:** This proves the pipeline is reproducible and prevents the two copies of the data from drifting apart.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya [x] Armaan
 
 ### D-011: Timestamp handling
-- **Status:** PROPOSED
+- **Status:** APPROVED (2026-12-07)
 - **Proposal:**
   - All timestamps are stored in UTC.
   - BTS local times are converted using each airport's IANA timezone.
   - LCD local *standard* times are converted using a fixed UTC offset (LCD ignores DST).
   - `2400` is treated as 00:00 on the next day.
   - Arrivals earlier than departures roll to the next day.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya [x] Armaan
+- **Verified (2026-12-08, Achintya):** LCDv2 `DATE` is local standard time with a fixed offset and no DST, as assumed. The v2 doc page is a 404, so this was checked against our own files:
+  - FM-12 (SYNOP) reports at ATL, ORD, DEN, PHX and SEA fall on the 3-hourly UTC synoptic hours after the standard offset, in both January and July.
+  - The daily temperature cycle on the file's clock peaks at 12:00–15:00 and bottoms at 03:00–07:00 (local time, not UTC), and does not jump an hour at the DST changes.
+  - Known artifact: on each DST-change day, 02:xx is missing (spring) and 01:xx appears twice (fall) at every airport, including PHX. This is NOAA processing, not a clock shift. Step 1 handles it as one missing hour and one duplicate timestamp.
 
 ### D-012: Previous-leg feature
-- **Status:** PROPOSED
-- **Proposal:** Link legs by `Tail_Number` and scheduled time. `prev_leg_late` uses the previous leg's actual arrival only if that arrival happened at or before `cutoff_ts`. Otherwise the feature is "unknown", plus how delayed that leg's departure was if its departure happened before the cutoff.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Status:** APPROVED (2026-12-07)
+- **Proposal:**
+  - **Search space.** Look up the previous leg in the unfiltered flights table (all origins, including cancelled and diverted), not the top-30 subset. A top-30 departure's inbound leg usually comes from a smaller airport. Timezone mapping must therefore cover every airport.
+  - **Linking.** The previous leg is the flight with the same `Tail_Number` and the latest `sched_dep_utc` before this flight's, subject to:
+    - previous `Dest` == this `Origin`,
+    - previous `sched_arr_utc` ≥ this `sched_dep_utc` − 12h,
+    - `Tail_Number` not null or empty.
+    If any check fails: `no_prev_leg`.
+  - **`prev_leg_status`**, evaluated at this flight's `cutoff_ts`. Actual times count only if ≤ `cutoff_ts`:
+    | Status | Condition |
+    |---|---|
+    | `arrived_on_time` | actual arrival ≤ cutoff, arrival delay < 15 min |
+    | `arrived_late` | actual arrival ≤ cutoff, arrival delay ≥ 15 min |
+    | `in_air_dep_late` | actual departure ≤ cutoff, departure delay ≥ 15 min, no arrival by cutoff |
+    | `in_air_dep_on_time` | actual departure ≤ cutoff, departure delay < 15 min, no arrival by cutoff |
+    | `not_departed` | no actual departure ≤ cutoff (includes legs later cancelled; only "had not left" is used) |
+    | `no_prev_leg` | no linked leg |
+  - **Numeric features:**
+    - `prev_leg_known_delay_min`: the arrival delay if arrived; else the departure delay if departed; else `max(0, cutoff_ts − prev_sched_dep_utc)` in minutes (a lower bound known at the cutoff). Null for `no_prev_leg`.
+    - `sched_turnaround_min` = this `sched_dep_utc` − previous `sched_arr_utc`.
+  - **Computation.** Delays are computed from UTC timestamps gated by `cutoff_ts`, never read from `ArrDelay`/`DepDelay`/`ArrDel15`/`DepDel15`.
+  - **Leakage test.** Moving a previous leg's actual times to just after `cutoff_ts` must change its status and its known delay.
+  - **Baseline.** "Previous leg late" = `arrived_late` or `in_air_dep_late`.
+- **Approved by:** [x] Achintya [x] Armaan
 
 ### D-013: Repo layout
-- **Status:** PROPOSED
+- **Status:** APPROVED (2026-12-07)
 - **Proposal:**
   - Move the download scripts into `scripts/`.
   - Move the stray `On_Time_Reporting_Carrier_On_Time_Performance…` folder into `data/raw/` (or delete it).
   - Fold `helper.py` into `src/utils/`.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya [x] Armaan
+
+### D-014: Schemas v1 (`src/schemas.py`)
+- **Status:** APPROVED (2026-12-10)
+- **Proposal:** Adopt the draft in `src/schemas.py` as the handoff contract. Key choices:
+  - Column names are snake_case. Every `*_utc` column and `cutoff_ts` is `datetime64[ns, UTC]`. `flight_date` stays BTS's local calendar date (tz-naive), because it is used only for the D-005 split.
+  - Flight primary key: (`flight_date`, `carrier`, `flight_number`, `origin`, `sched_dep_utc`).
+  - Five schemas: `flights_all` (all airports, with cancelled and diverted, per D-012), `flights_clean`, `weather_hourly`, `features`, `transactions`.
+  - Every column has a role: key, target, feature, never_feature, mining_only, or meta. `validate()` rejects any never-feature or mining-only column in `features`.
+  - `weather_hourly` is keyed on (`airport`, `hour_end_utc`) and keeps `obs_time_utc` (≤ `hour_end_utc`), so leakage tests can check which observation was used.
+  - Weather values stay in LCDv2's metric units, and the names carry the unit: `temp_c`, `dew_point_c`, `wind_speed_ms`, `wind_gust_ms`, `visibility_km`, `altimeter_hpa`, `precip_mm` (and `*_precip_3h_mm` in `features`). Checked against the data on 2026-12-08. The first draft wrongly assumed °F/mph/mi/inHg/in.
+  - `validate()` checks the exact column set and order, dtypes, non-null columns, a unique primary key, and sort order, and reports every problem at once.
+  - The `features` column list is a draft. The final list is still a Step 2 decision, and trace-precipitation encoding and the cause tie rule are Step 1 and Step 3 decisions.
+- **Review (2026-12-10, Armaan).** Checked against the raw BTS data (18,809,412 rows) on Armaan's machine. To resolve before approval:
+  1. **Primary key isn't unique in `flights_all`.** One pair of rows collides: F9 3237, JFK, 2026-01-04, CRS 0659, both cancelled, no tail number, one to CVG and one to LAS. `validate(FLIGHTS_ALL)` will reject the file. Kept flights (not cancelled or diverted) have 0 duplicates, so `flights_clean`, `features` and `transactions` are fine. Options: (a) add `dest` to the `flights_all` key, or (b) drop exact-key duplicates among cancelled rows in Step 1 and log the count. Armaan prefers (b): one row, and cancelled rows matter only as previous legs, which this one can't be (no tail number).
+  2. **`validate()` sort check can pass unsorted data.** It compares `df.index` with the sorted index, so a frame whose index has duplicate labels (e.g. after `pd.concat` without `ignore_index=True`) passes while unsorted. Reproduced on a 2-row `weather_hourly` frame with index `[0, 0]`. Fix: compare the sort-column values (e.g. check that `df[sort_by]` equals `df.sort_values(sort_by, kind="mergesort")[sort_by]` after `reset_index(drop=True)`), and add a test.
+  3. **`dest_*` weather is structurally missing for 44.3% of kept top-30 flights**, because `weather_hourly` covers only top-30 airports and those flights go to other airports. `dest_wx_missing` then mixes "airport not covered" with "station gap". Suggest making that explicit in the column description now and settling it in the Step 2 feature decision (e.g. a separate `dest_wx_covered` flag).
+  4. Nit: `sched_arr_utc` and `cutoff_ts` have role `key` but aren't part of the key. `meta` fits the role definitions better. No behaviour changes either way.
+  - Not schema issues, but found in the same check and handled in Step 1 (`src/flights/`): 1 kept flight has null `ArrDel15` (YX 5859 JFK→MVY, 2025-09-06; departed, no arrival time). It must be dropped because `arr_del15` is non-null in `flights_clean`. Also 5 null `CRSElapsedTime` (nullable, OK), 47,217 null or empty `Tail_Number` (→ `no_prev_leg`), 2 `CRSDepTime` = 2400 (D-011), and 365 distinct airports need a timezone.
+- **Approved by:** [x] Achintya [x] Armaan (2026-12-10, after checking the PR #1 fixes)
+- **Response to Armaan's review (2026-12-10, Achintya), fixed in PR #1:**
+  1. Key collision in `flights_all`: agree with option (b). The key stays the same. Step 1 drops exact-key duplicates (keeping the first after sorting by key then `dest`) and logs the count; this is noted in `FLIGHTS_ALL.notes`. Confirmed on my machine: the only collision is F9 3237 JFK 2026-01-04 0659 (CVG and LAS, both cancelled, no tail).
+  2. Sort-check bug: reproduced. `validate()` now compares the sort-column values with the index reset, so repeated or shuffled index labels no longer matter. Added `test_rejects_unsorted_rows_with_repeated_index_labels` and `test_sorted_rows_with_shuffled_index_labels_pass`.
+  3. `dest_wx_missing`: the description now says it also covers destinations outside the top 30 (~44%). Splitting that into a separate coverage flag stays a Step 2 decision.
+  4. Roles: `sched_arr_utc` and `cutoff_ts` are now `meta`. Added `test_key_role_only_on_primary_key_columns`.
+  - `pytest`: 72 passed.
