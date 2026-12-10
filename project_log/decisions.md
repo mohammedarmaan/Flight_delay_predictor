@@ -104,3 +104,36 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   3. `dest_wx_missing`: the description now says it also covers destinations outside the top 30 (~44%). Splitting that into a separate coverage flag stays a Step 2 decision.
   4. Roles: `sched_arr_utc` and `cutoff_ts` are now `meta`. Added `test_key_role_only_on_primary_key_columns`.
   - `pytest`: 72 passed.
+
+### D-015: Weather cleaning rules (`src/weather/clean.py` → `weather_hourly`)
+- **Status:** PROPOSED
+- **Evidence (2026-12-10, Achintya):** profiled all 1,100,569 raw LCDv2 rows. The 30 stations are the correct airports (checked against `NAME`).
+- **Proposal:**
+  1. **Which reports.** Use METAR reports only: `FM-15` (routine) and `FM-16` (special), 861,284 rows. Drop `FM-12` (SYNOP, repeats METAR values at a coarser precision), `SOD`/`SOM` (daily and monthly summaries) and `SHEF`/`FM94_1`/`MESOW` (732 rows). From April 2026, NOAA also labels specials as `FM-15` (3,268 airport-hours have more than one `FM-15`, vs about 150 per year before). The rule in 3 handles this without special-casing.
+  2. **Time.** Per D-011: `DATE` is LST, so UTC = `DATE` − the station's fixed standard offset (the IANA zone's January offset, e.g. PHX −7). **Duplicate timestamps:** about 60 per year, all near DST changes (01:51/01:53 on fall-back day, 20:53 the evening before spring-forward). The two rows always differ, so keep the last one in file order and log the count.
+  3. **Resampling (one row per airport-hour).** Rows run from 2024-01-01 00:00 UTC to 2026-09-01 00:00 UTC for each airport. For each `hour_end_utc`, every variable takes its latest non-null value from a report with `hour_end_utc − 3h < obs_time ≤ hour_end_utc`. Reports after `hour_end_utc` are never used.
+     - `obs_time_utc` = time of the latest report used.
+     - `wx_filled` = the latest report is more than 1h old (a forward fill of up to 3h).
+     - `wx_missing` = no report in the 3h window. All values are then NaN and the weather flags are null.
+     - Expected: 2,042 airport-hours filled, 4,283 missing (FLL is the worst at 96.3% coverage, with a 696h outage).
+     - The first hours of 2024-01-01 UTC come before the first LST report, so they are `wx_missing`.
+  4. **Precipitation (`precip_mm`).** Taken only from routine reports, because specials carry partial accumulations. Values are in mm.
+     - **Trace `T` → 0.1 mm** (below the 0.25 mm minimum measurable amount). 61,030 rows.
+     - **Blank → 0.0** when the same report shows no RA/SN/DZ/PL/GS/GR, and **NaN** otherwise (910 rows). Reason: blank precipitation went from 3.6k routine reports in 2024 to 84k in 2025 and 148k in 2026, almost all with no precipitation reported. Leaving blank as NaN would make 2026 (validation and test) look systematically different from training.
+  5. **Value cleaning.**
+     - Strip the `s` (suspect) suffix and keep the value. Counts are logged per column (1,373 visibility, 65 wind).
+     - Strip the `V` (variable) suffix from visibility (920 rows).
+     - Visibility > 16.1 km → NaN: 6 rows, values 51–177 km, above the 16.09 km reporting cap.
+     - Wind direction `VRB` → NaN (26,419). Wind direction is also NaN when wind speed is 0 (calm).
+     - Wind speed `*` → NaN (3).
+     - Gust stays NaN when no gust is reported. Whether to fill it is a Step 2 feature question.
+  6. **Present weather → flags.** Split `HourlyPresentWeatherType` on `|` and take the union of tokens from all parts, dropping `:NN` suffixes.
+     - `wx_rain` = RA, DZ or SH
+     - `wx_snow` = SN, SG, PL or GS
+     - `wx_thunder` = TS, including VCTS (thunder in the vicinity stops ramp work)
+     - `wx_fog` = FG, BR or HZ
+     - `wx_freezing` = FZ
+     - `wx_intensity` = the highest of `-` (1), no prefix (2) and `+` (3) over precipitation tokens, or 0 if there are none.
+     - A blank present-weather field means no weather (flags False), not missing.
+- **Not in this decision:** the scheduled-traffic count source (Armaan's Step 1, `src/flights/`).
+- **Approved by:** [ ] Achintya [ ] Armaan
