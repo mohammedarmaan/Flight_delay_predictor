@@ -3,24 +3,25 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-10 by Armaan
+**Last updated:** 2026-12-10 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
 
-## Current step: Step 0 (Setup), Week 1
+## Current step: Step 1 (Clean)
 
-**Exit gate:** schemas approved · D-010 to D-013 decided · layout applied · raw counts reproduced · `pytest` green
-**Open decisions blocking this step:** D-010, D-011, D-012, D-013
+**Exit gate:** `flights_all`, `flights_clean` and `weather_hourly` pass schema validation · row counts reconcile (12,185,464 top-30 flights minus exclusions; 1,100,569 weather records) · one row per airport-hour · `pytest` green
+**Open decisions for this step (to be proposed):** scheduled-traffic count source · weather resampling and forward-fill rule (including duplicate timestamps) · trace-precipitation encoding
+**Step 0 closed:** 2026-12-10 (PR #1 merged to `main`; D-010 to D-014 approved)
 
 ---
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 0. The `s0-setup` work is done locally (D-013 layout, `src/schemas.py`, `requirements.txt`, tests: 63 passed). In review as PR #1 (`s0-setup` into `main`). D-014 (schemas v1) needs both approvals.
-**Next:** Step 1. Weather cleaning to `weather_hourly.parquet` on `s1-weather-clean`. First, confirm the LCDv2 `DATE` timezone.
-**Waiting on:** Armaan to check the D-014 review fixes in PR #1 and approve D-014
-**Armaan is waiting on me for:** review of his `s0-repro` PR (after PR #1 merges)
+**Now:** Step 1. Weather cleaning (`src/weather/clean.py` → `weather_hourly.parquet`) on `s1-weather-clean`. The `DATE` timezone is already confirmed (LST, D-011 note). Proposing the resampling/fill and trace-precip rules first.
+**Next:** Step 2. Weather and holiday features (`src/weather/features.py`).
+**Waiting on:** nothing for Step 1 (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
+**Armaan is waiting on me for:** nothing
 
 **Log**
 - 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
@@ -28,6 +29,7 @@
 - 2026-12-07: applied the D-013 layout, drafted `src/schemas.py` (D-014 proposed), and added `requirements.txt`, `pytest.ini` and `tests/test_schemas.py`. 63 tests pass. Raw counts reproduced on my machine. Opened PR #1 for review.
 - 2026-12-08: checked LCDv2 `DATE` against the data: it is LST with no DST, so D-011 holds (note added). Found that LCDv2 is metric, so the `weather_hourly` columns were renamed in PR #1 (D-014). 65 tests pass.
 - 2026-12-10: fixed Armaan's four D-014 review items in PR #1 (key collision handled in Step 1, sort-check bug, dest weather coverage note, key/meta roles). 72 tests pass. Reviewed his `s0-repro` branch: looks good.
+- 2026-12-10: merged Armaan's PR #2 into `s0-setup`. D-014 approved by both. Step 0 closed with PR #1 into `main`.
 
 ---
 
@@ -51,8 +53,8 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 
 | Step | Target | Achintya | Armaan | Merged on |
 |---|---|---|---|---|
-| 0. Setup | Nov 17 – 19 | 👀 | 👀 | |
-| 1. Clean | Nov 19 – 23 | ⬜ | ⬜ | |
+| 0. Setup | Nov 17 – 19 | ✅ | 👀 | 2026-12-10 |
+| 1. Clean | Nov 19 – 23 | 🔄 | ⬜ | |
 | 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |

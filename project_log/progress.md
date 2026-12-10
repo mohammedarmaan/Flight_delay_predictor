@@ -9,4 +9,4 @@ Live status ("who is doing what") lives in `timeline.md`. This file keeps the pe
 
 ## Requests for the other owner
 <!-- YYYY-MM-DD | from -> to | file | what's needed | status -->
-- 2026-12-10 | Armaan -> Achintya | src/schemas.py, tests/test_schemas.py (PR #1) | Address D-014 review items 1–4 in decisions.md (PK collision in flights_all, sort-check bug in validate(), dest weather coverage note, key/meta roles) | open
+- 2026-12-10 | Armaan -> Achintya | src/schemas.py, tests/test_schemas.py (PR #1) | Address D-014 review items 1–4 in decisions.md (PK collision in flights_all, sort-check bug in validate(), dest weather coverage note, key/meta roles) | done 2026-12-10 (fixed in PR #1, checked by Armaan)

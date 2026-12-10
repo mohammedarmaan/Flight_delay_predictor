@@ -81,7 +81,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya [x] Armaan
 
 ### D-014: Schemas v1 (`src/schemas.py`)
-- **Status:** PROPOSED
+- **Status:** APPROVED (2026-12-10)
 - **Proposal:** Adopt the draft in `src/schemas.py` as the handoff contract. Key choices:
   - Column names are snake_case. Every `*_utc` column and `cutoff_ts` is `datetime64[ns, UTC]`. `flight_date` stays BTS's local calendar date (tz-naive), because it is used only for the D-005 split.
   - Flight primary key: (`flight_date`, `carrier`, `flight_number`, `origin`, `sched_dep_utc`).
@@ -97,7 +97,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   3. **`dest_*` weather is structurally missing for 44.3% of kept top-30 flights**, because `weather_hourly` covers only top-30 airports and those flights go to other airports. `dest_wx_missing` then mixes "airport not covered" with "station gap". Suggest making that explicit in the column description now and settling it in the Step 2 feature decision (e.g. a separate `dest_wx_covered` flag).
   4. Nit: `sched_arr_utc` and `cutoff_ts` have role `key` but aren't part of the key. `meta` fits the role definitions better. No behaviour changes either way.
   - Not schema issues, but found in the same check and handled in Step 1 (`src/flights/`): 1 kept flight has null `ArrDel15` (YX 5859 JFK→MVY, 2025-09-06; departed, no arrival time). It must be dropped because `arr_del15` is non-null in `flights_clean`. Also 5 null `CRSElapsedTime` (nullable, OK), 47,217 null or empty `Tail_Number` (→ `no_prev_leg`), 2 `CRSDepTime` = 2400 (D-011), and 365 distinct airports need a timezone.
-- **Approved by:** [ ] Achintya [x] Armaan (2026-12-10, after checking the PR #1 fixes)
+- **Approved by:** [x] Achintya [x] Armaan (2026-12-10, after checking the PR #1 fixes)
 - **Response to Armaan's review (2026-12-10, Achintya), fixed in PR #1:**
   1. Key collision in `flights_all`: agree with option (b). The key stays the same. Step 1 drops exact-key duplicates (keeping the first after sorting by key then `dest`) and logs the count; this is noted in `FLIGHTS_ALL.notes`. Confirmed on my machine: the only collision is F9 3237 JFK 2026-01-04 0659 (CVG and LAS, both cancelled, no tail).
   2. Sort-check bug: reproduced. `validate()` now compares the sort-column values with the index reset, so repeated or shuffled index labels no longer matter. Added `test_rejects_unsorted_rows_with_repeated_index_labels` and `test_sorted_rows_with_shuffled_index_labels_pass`.
