@@ -9,6 +9,7 @@
 | 2026-12-10 | Armaan | 0 | `python -m pytest -q` | 65 passed | Python 3.9.6 |
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | After the D-014 review fixes: sort check compares values (2 new tests), key-role test (5 cases) |
 | 2026-12-10 | Armaan | 0 | `python -m pytest -q` | 72 passed | On `s0-repro` after merging `origin/s0-setup` (D-014 review fixes). Also checked on a copy of PR #1: the old sort-bug repro is now rejected, and only primary-key columns have role `key`. Python 3.9.6 |
+| 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | On `s0-setup` after merging PR #2. Final check before closing Step 0 |
 
 ## Reproducibility targets (from the proposal)
 
