@@ -166,6 +166,25 @@ def test_rejects_unsorted_rows():
     _expect_error(df, S.FLIGHTS_CLEAN, "not sorted")
 
 
+def test_rejects_unsorted_rows_with_repeated_index_labels():
+    """D-014 review item 2: repeated index labels (e.g. pd.concat) must not hide bad order."""
+    df = _valid_frame(S.WEATHER_HOURLY, n=2).iloc[::-1]
+    df.index = [0, 0]
+    _expect_error(df, S.WEATHER_HOURLY, "not sorted")
+
+
+def test_sorted_rows_with_shuffled_index_labels_pass():
+    df = _valid_frame(S.WEATHER_HOURLY)
+    df.index = [7, 3, 5]
+    S.validate(df, S.WEATHER_HOURLY)
+
+
+@pytest.mark.parametrize("schema", SCHEMAS, ids=IDS)
+def test_key_role_only_on_primary_key_columns(schema):
+    """D-014 review item 4: role 'key' means 'part of the primary key'."""
+    assert set(schema.by_role("key")) <= set(schema.primary_key)
+
+
 def test_unsorted_allowed_when_check_disabled():
     df = _valid_frame(S.FLIGHTS_CLEAN).iloc[::-1].reset_index(drop=True)
     S.validate(df, S.FLIGHTS_CLEAN, check_sorted=False)
