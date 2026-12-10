@@ -5,7 +5,10 @@
 | 2026-12-07 | Achintya | 0 | `python -m pytest -q` (tests/test_schemas.py) | 63 passed | First run. Schema structure, UTC dtypes, output folders, and validate() accept/reject cases. Python 3.9.6, pytest 8.4.2 |
 | 2026-12-07 | Achintya | 0 | `python -m src.utils.raw_summary` | match | N = 18,809,412, M = 12,185,464, K = 1,100,569. All three match the targets below. Achintya's machine |
 | 2026-12-08 | Achintya | 0 | `python -m pytest -q` (tests/test_schemas.py) | 65 passed | After the metric-units fix to weather columns (D-014). Added the metric-units test (2 cases) |
+| 2026-12-10 | Armaan | 0 | `python -m src.utils.raw_summary` | match | N = 18,809,412, M = 12,185,464, K = 1,100,569. Armaan's machine, Python 3.9.6. Needed YEARS = [2024, 2025, 2026] in download_bts.py and Sep 2026 removed from data/clean |
+| 2026-12-10 | Armaan | 0 | `python -m pytest -q` | 65 passed | Python 3.9.6 |
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | After the D-014 review fixes: sort check compares values (2 new tests), key-role test (5 cases) |
+| 2026-12-10 | Armaan | 0 | `python -m pytest -q` | 72 passed | On `s0-repro` after merging `origin/s0-setup` (D-014 review fixes). Also checked on a copy of PR #1: the old sort-bug repro is now rejected, and only primary-key columns have role `key`. Python 3.9.6 |
 
 ## Reproducibility targets (from the proposal)
 

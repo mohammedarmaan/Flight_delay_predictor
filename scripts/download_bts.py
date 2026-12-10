@@ -1,6 +1,6 @@
 """
 Download BTS Reporting Carrier On-Time Performance data (prezipped monthly files)
-for Jan 2024 - Dec 2025, keep only the project columns, and save as Parquet.
+for Jan 2024 - Aug 2026 (the project window), keep only the project columns, and save as Parquet.
 
 Requirements:  pip install requests pandas pyarrow
 Run:           python scripts/download_bts.py   (from the repo root)
@@ -11,8 +11,9 @@ import zipfile
 import requests
 import pandas as pd
 
-YEARS = [2026]
+YEARS = [2024, 2025, 2026]
 MONTHS = range(1, 13)
+LAST_MONTH = (2026, 8)    # project window ends Aug 2026; later months would change the raw counts
 BASE = ("https://transtats.bts.gov/PREZIP/"
         "On_Time_Reporting_Carrier_On_Time_Performance_1987_present_{y}_{m}.zip")
 
@@ -80,6 +81,8 @@ def main():
 
     for y in YEARS:
         for m in MONTHS:
+            if (y, m) > LAST_MONTH:
+                break
             url = BASE.format(y=y, m=m)
             zip_path = os.path.join(RAW_DIR, f"ontime_{y}_{m:02d}.zip")
             out_path = os.path.join(CLEAN_DIR, f"ontime_{y}_{m:02d}.parquet")
