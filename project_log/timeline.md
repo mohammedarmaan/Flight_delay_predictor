@@ -18,9 +18,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 1. Weather cleaning (`src/weather/clean.py` → `weather_hourly.parquet`) on `s1-weather-clean`. The `DATE` timezone is already confirmed (LST, D-011 note). Proposing the resampling/fill and trace-precip rules first.
+**Now:** Step 1. Weather cleaning (`src/weather/clean.py` → `weather_hourly.parquet`) on `s1-weather-clean`. The `DATE` timezone is already confirmed (LST, D-011 note). Proposed D-015 (weather cleaning rules). Waiting for both approvals before writing `src/weather/clean.py`.
 **Next:** Step 2. Weather and holiday features (`src/weather/features.py`).
-**Waiting on:** nothing for Step 1 (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
+**Waiting on:** Armaan's review of D-015 (Step 2 will need his `cutoff_ts` in `flights_clean`)
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -30,6 +30,7 @@
 - 2026-12-08: checked LCDv2 `DATE` against the data: it is LST with no DST, so D-011 holds (note added). Found that LCDv2 is metric, so the `weather_hourly` columns were renamed in PR #1 (D-014). 65 tests pass.
 - 2026-12-10: fixed Armaan's four D-014 review items in PR #1 (key collision handled in Step 1, sort-check bug, dest weather coverage note, key/meta roles). 72 tests pass. Reviewed his `s0-repro` branch: looks good.
 - 2026-12-10: merged Armaan's PR #2 into `s0-setup`. D-014 approved by both. Step 0 closed with PR #1 into `main`.
+- 2026-12-10: started Step 1 on `s1-weather-clean`. Profiled the raw weather and proposed D-015 (report types, time and duplicates, 3h resampling and fill, precip and trace, value cleaning, weather flags).
 
 ---
 
