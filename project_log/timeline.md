@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-10 by Achintya
+**Last updated:** 2026-12-10 by Armaan
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -33,13 +33,15 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** review and approve the `s0-conventions` PR. Then, on `s0-repro`, rerun the download scripts and check row counts against `test_log.md`.
-**Next:** review the `s0-setup` PR (schemas and D-010 to D-013). Then Step 1, flights cleaning to `flights_clean.parquet` with `cutoff_ts`, on `s1-flights-clean`.
-**Waiting on:** Achintya's `s0-conventions` PR
-**Achintya is waiting on me for:** nothing yet (Achintya's Step 2 will need my `cutoff_ts`)
+**Now:** Step 0. Raw counts reproduced on my machine (N, M, K match; 65 tests pass) and logged, in review on `s0-repro`. Reviewed `src/schemas.py` (D-014): four items for Achintya in `decisions.md`, including a primary-key collision in `flights_all` and a sort-check bug in `validate()`.
+**Next:** Step 1 (once Step 0 closes), flights cleaning to `flights_all.parquet` and `flights_clean.parquet` with `cutoff_ts`, on `s1-flights-clean`.
+**Waiting on:** Achintya to merge my `s0-repro` PR into `s0-setup`, then approve D-014 and merge PR #1
+**Achintya is waiting on me for:** D-014 approval (Achintya's Step 2 will need my `cutoff_ts`)
 
 **Log**
-- 
+- 2026-12-10: reran the downloads (set YEARS = [2024, 2025, 2026], removed the extra Sep 2026 file). Raw counts match (18,809,412 / 12,185,464 / 1,100,569). `pytest`: 65 passed. Reviewed D-014 against the raw data and logged four review items.
+- 2026-12-10: checked Achintya's D-014 fixes in PR #1 (all four resolved). Merged `origin/s0-setup` into `s0-repro` and resolved conflicts in `test_log.md` and `timeline.md`. `pytest`: 72 passed.
+- 2026-12-10: approved D-014 (ticked my box in `decisions.md`).
 
 ---
 
@@ -49,7 +51,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 
 | Step | Target | Achintya | Armaan | Merged on |
 |---|---|---|---|---|
-| 0. Setup | Nov 17 – 19 | 👀 | ⬜ | |
+| 0. Setup | Nov 17 – 19 | 👀 | 👀 | |
 | 1. Clean | Nov 19 – 23 | ⬜ | ⬜ | |
 | 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
