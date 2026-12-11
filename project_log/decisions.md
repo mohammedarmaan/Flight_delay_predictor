@@ -104,3 +104,27 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   3. `dest_wx_missing`: the description now says it also covers destinations outside the top 30 (~44%). Splitting that into a separate coverage flag stays a Step 2 decision.
   4. Roles: `sched_arr_utc` and `cutoff_ts` are now `meta`. Added `test_key_role_only_on_primary_key_columns`.
   - `pytest`: 72 passed.
+
+### D-016: Flights cleaning rules (`src/flights/clean.py` → `flights_all`, `flights_clean`)
+- **Status:** PROPOSED (2026-12-11, Armaan)
+- **Evidence (2026-12-11, Armaan):** profiled all 18,809,412 raw BTS rows on Armaan's machine.
+- **Proposal:**
+  1. **Fixed top-30 list.** The 30 origins are written out as a constant in a new shared module, `src/utils/airports.py` (`TOP30`), not recomputed on each run. They are the 30 busiest origins over Jan 2024 – Aug 2026, and the same 30 as over the training period alone, so choosing them uses no test-period information. They are also exactly the 30 weather stations. #30 is DAL (190,989 flights), well clear of #31, STL (171,402).
+  2. **Airport code DJT → PBI.** West Palm Beach changed its code from PBI to DJT in August 2026 (4,142 rows, all 2026-08-01 to 08-31; no PBI rows that month). All DJT values in `origin`/`dest` are mapped back to PBI. Otherwise:
+     - `dest = DJT` appears only in the test set (a category never seen in training), and
+     - previous-leg linking (D-012) breaks for aircraft that arrive as PBI and leave as DJT.
+     PBI's timezone is America/New_York. The other 364 airports get their IANA timezone from `airportsdata`. Any airport without one fails the run.
+  3. **Scheduled times (D-011).**
+     - `sched_dep_utc` = `FlightDate` + `CRSDepTime` in the origin's zone (`2400` → 00:00 on the next day).
+     - `sched_arr_utc` = `FlightDate` + `CRSArrTime` in the destination's zone, plus 1 day if that is not after `sched_dep_utc` (628,590 rows cross midnight).
+     - `cutoff_ts` = `sched_dep_utc` − 2h.
+     - `crs_elapsed_min` = BTS `CRSElapsedTime`, but set to NaN when it is ≤ 0 or > 900 min (22 rows; values of −160 to 1,510 min; almost all cancelled or diverted). The count is logged.
+     - Rows where `sched_arr_utc − sched_dep_utc` differs from `CRSElapsedTime` by more than 60 min are counted and logged, not dropped.
+  4. **Actual times (never-feature columns).** `dep_actual_utc` = `sched_dep_utc` + `DepDelay` minutes, and `arr_actual_utc` = `sched_arr_utc` + `ArrDelay` minutes. Null when the delay is null (cancelled, and diverted arrivals).
+     - Why not roll clock times forward like the scheduled ones: 117,040 flights left on the local day after their scheduled date, 219 left before midnight of the previous day (early departures), and 1,718 were delayed by 24h or more. A clock time alone can't place those on the right day. The delay columns carry the day: `DepTime` matches `CRSDepTime` + `DepDelay` (mod 24h) in 99.999% of rows, and `ArrTime` matches `CRSArrTime` + `ArrDelay` in 99.998% (289 rows off; logged).
+     - **Clarifies D-012:** D-012 forbids reading `DepDelay`/`ArrDelay` as previous-leg features. Here they are used only to place the actual timestamps on the right day. Previous-leg status and known delay are still computed from these timestamps, gated by `cutoff_ts`, exactly as D-012 says.
+  5. **Rows dropped, each logged.**
+     - `flights_all`: exact primary-key duplicates. Keep the first after sorting by key, then `dest` (1 row: F9 3237 JFK 2026-01-04, as agreed under D-014). Expected: 18,809,411 rows.
+     - `flights_clean`: top-30 origins only. Then drop cancelled and diverted flights (D-004), then rows with null `ArrDel15` (1 row: YX 5859 JFK→MVY 2025-09-06, departed but no arrival recorded). Expected: 12,185,464 top-30 flights → 11,951,551 after cancelled/diverted → **11,951,550** rows.
+  6. **Scheduled-traffic counts (for Step 2).** `origin_sched_deps_hour` and `origin_sched_arrs_hour` are counted from `flights_all`, including cancelled and diverted flights, by scheduled local hour at the origin. Schedules are known in advance, but whether a flight is cancelled often isn't known at the cutoff, so leaving cancelled flights out would leak.
+- **Approved by:** [ ] Achintya [ ] Armaan
