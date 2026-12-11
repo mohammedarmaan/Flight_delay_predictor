@@ -106,20 +106,27 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-015: Weather cleaning rules (`src/weather/clean.py` → `weather_hourly`)
-- **Status:** PROPOSED
+- **Status:** PROPOSED (revision 1, 2026-12-11)
 - **Evidence (2026-12-10, Achintya):** profiled all 1,100,569 raw LCDv2 rows. The 30 stations are the correct airports (checked against `NAME`).
+- **Revision 1 (2026-12-11), after Armaan's review:**
+  - Precipitation is never forward-filled. It comes only from each station's routine-minute report (rules 3 and 4).
+  - Added SG and UP to the precipitation codes (rule 4).
+  - Extended the hourly rows to 2026-09-01 08:00 UTC so late-evening West Coast flights have weather at their cutoff (rule 3).
+  - Capped the raw weather window and replaced the K target (rule 7).
 - **Proposal:**
-  1. **Which reports.** Use METAR reports only: `FM-15` (routine) and `FM-16` (special), 861,284 rows. Drop `FM-12` (SYNOP, repeats METAR values at a coarser precision), `SOD`/`SOM` (daily and monthly summaries) and `SHEF`/`FM94_1`/`MESOW` (732 rows). From April 2026, NOAA also labels specials as `FM-15` (3,268 airport-hours have more than one `FM-15`, vs about 150 per year before). The rule in 3 handles this without special-casing.
+  1. **Which reports.** Use METAR reports only: `FM-15` (routine) and `FM-16` (special). Drop `FM-12` (SYNOP, repeats METAR values at a coarser precision), `SOD`/`SOM` (daily and monthly summaries) and `SHEF`/`FM94_1`/`MESOW` (732 rows). From April 2026, NOAA also labels specials as `FM-15` (3,421 `FM-15` reports off the routine minute, vs about 150 airport-hours with extra `FM-15`s per year before).
   2. **Time.** Per D-011: `DATE` is LST, so UTC = `DATE` − the station's fixed standard offset (the IANA zone's January offset, e.g. PHX −7). **Duplicate timestamps:** about 60 per year, all near DST changes (01:51/01:53 on fall-back day, 20:53 the evening before spring-forward). The two rows always differ, so keep the last one in file order and log the count.
-  3. **Resampling (one row per airport-hour).** Rows run from 2024-01-01 00:00 UTC to 2026-09-01 00:00 UTC for each airport. For each `hour_end_utc`, every variable takes its latest non-null value from a report with `hour_end_utc − 3h < obs_time ≤ hour_end_utc`. Reports after `hour_end_utc` are never used.
+  3. **Resampling (one row per airport-hour).** Rows run from 2024-01-01 00:00 UTC to **2026-09-01 08:00 UTC** for each airport. The latest cutoff in the data is about 05:00 UTC on Sep 1 (a 23:59 PDT departure), so this covers every flight. Flights whose cutoff falls before the first 2024 report are `wx_missing` (no Dec 2023 data per D-002).
+     - **Every variable except precipitation** takes its latest non-null value from a report with `hour_end_utc − 3h < obs_time ≤ hour_end_utc`. Reports after `hour_end_utc` are never used.
      - `obs_time_utc` = time of the latest report used.
      - `wx_filled` = the latest report is more than 1h old (a forward fill of up to 3h).
      - `wx_missing` = no report in the 3h window. All values are then NaN and the weather flags are null.
-     - Expected: 2,042 airport-hours filled, 4,283 missing (FLL is the worst at 96.3% coverage, with a 696h outage).
-     - The first hours of 2024-01-01 UTC come before the first LST report, so they are `wx_missing`.
-  4. **Precipitation (`precip_mm`).** Taken only from routine reports, because specials carry partial accumulations. Values are in mm.
+     - Expect roughly 2,000 filled and 4,300 missing airport-hours. `clean.py` logs the exact counts, and they must match on both machines.
+  4. **Precipitation (`precip_mm`). Never forward-filled.**
+     - Taken only from the station's **routine-minute** report in `(hour_end_utc − 1h, hour_end_utc]`. The routine minute is the most common `FM-15` minute in 2024–25 (:51–:56 by station; at least 99.6% of each station's routine reports fall on it). Specials, including the 2026 ones labelled `FM-15` (1,358 of which carry a precipitation value), hold partial accumulations and are not used.
+     - An hour without its own routine report gets NaN precipitation, even when other values were forward-filled. So Step 2's 3h totals never count the same rain twice.
      - **Trace `T` → 0.1 mm** (below the 0.25 mm minimum measurable amount). 61,030 rows.
-     - **Blank → 0.0** when the same report shows no RA/SN/DZ/PL/GS/GR, and **NaN** otherwise (910 rows). Reason: blank precipitation went from 3.6k routine reports in 2024 to 84k in 2025 and 148k in 2026, almost all with no precipitation reported. Leaving blank as NaN would make 2026 (validation and test) look systematically different from training.
+     - **Blank → 0.0** when the same report shows no RA/SN/DZ/PL/GS/GR/SG/UP, and **NaN** otherwise. Reason: blank precipitation went from 3.6k routine reports in 2024 to 84k in 2025 and 148k in 2026, almost all with no precipitation reported. Leaving blank as NaN would make 2026 (validation and test) look systematically different from training.
   5. **Value cleaning.**
      - Strip the `s` (suspect) suffix and keep the value. Counts are logged per column (1,373 visibility, 65 wind).
      - Strip the `V` (variable) suffix from visibility (920 rows).
@@ -135,5 +142,10 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - `wx_freezing` = FZ
      - `wx_intensity` = the highest of `-` (1), no prefix (2) and `+` (3) over precipitation tokens, or 0 if there are none.
      - A blank present-weather field means no weather (flags False), not missing.
+  7. **Raw window and the K target.** NOAA publishes whole-year files and keeps adding to the 2026 one (Achintya's copy: 1,100,569 rows up to Oct 2026; Armaan's Dec 10 copy: 1,136,201), so the full-file count can't be reproduced.
+     - `scripts/download_weather.py` keeps only rows with LST `DATE` < **2026-09-01T06:00**. That is at least 11:00 UTC at every top-30 station, which covers the last hourly row and its 3h lookback.
+     - `src/weather/clean.py` applies the same cap, so already-downloaded files work without touching `data/weather/` (rule 7).
+     - `src/utils/raw_summary.py` reports K inside the cap.
+     - **New K target: 1,042,971** (Achintya's copy), replacing 1,100,569 in `test_log.md`. Armaan confirms his copy gives the same number. If NOAA revised older rows and the counts differ, both use one shared copy of `data/weather/` (the D-010 exception) and record its count.
 - **Not in this decision:** the scheduled-traffic count source (Armaan's Step 1, `src/flights/`).
 - **Approved by:** [ ] Achintya [ ] Armaan
