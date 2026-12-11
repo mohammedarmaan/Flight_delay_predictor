@@ -149,4 +149,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - **Window cap:** `scripts/download_weather.py` keeps only rows with LST `DATE` < **2026-09-01T06:00** (at least 11:00 UTC at every top-30 station, covering the last hourly row and its 3h lookback). `src/weather/clean.py` applies the same cap. The download script remains for documentation and recovery, but the manifest is the source of truth.
      - **New K target: 1,047,026** in-window rows (2024 = 393,165, 2025 = 395,433, 2026 = 258,428), replacing 1,100,569 in `test_log.md`.
 - **Not in this decision:** the scheduled-traffic count source (Armaan's Step 1, `src/flights/`).
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-11, revision 2) [ ] Armaan
