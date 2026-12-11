@@ -106,13 +106,14 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-015: Weather cleaning rules (`src/weather/clean.py` → `weather_hourly`)
-- **Status:** PROPOSED (revision 1, 2026-12-11)
+- **Status:** PROPOSED (revision 2, 2026-12-11)
 - **Evidence (2026-12-10, Achintya):** profiled all 1,100,569 raw LCDv2 rows. The 30 stations are the correct airports (checked against `NAME`).
 - **Revision 1 (2026-12-11), after Armaan's review:**
   - Precipitation is never forward-filled. It comes only from each station's routine-minute report (rules 3 and 4).
   - Added SG and UP to the precipitation codes (rule 4).
   - Extended the hourly rows to 2026-09-01 08:00 UTC so late-evening West Coast flights have weather at their cutoff (rule 3).
   - Capped the raw weather window and replaced the K target (rule 7).
+- **Revision 2 (2026-12-11):** the two copies differed by 4,055 rows, all in 2025 (Achintya's Nov 6 download: 391,378; Armaan's Dec 10 download: 395,433). 2024 and 2026-to-cap match exactly. NOAA added 2025 reports between the two downloads. Rule 7 now freezes Armaan's newer copy, adds a checksum manifest, and sets K = 1,047,026.
 - **Proposal:**
   1. **Which reports.** Use METAR reports only: `FM-15` (routine) and `FM-16` (special). Drop `FM-12` (SYNOP, repeats METAR values at a coarser precision), `SOD`/`SOM` (daily and monthly summaries) and `SHEF`/`FM94_1`/`MESOW` (732 rows). From April 2026, NOAA also labels specials as `FM-15` (3,421 `FM-15` reports off the routine minute, vs about 150 airport-hours with extra `FM-15`s per year before).
   2. **Time.** Per D-011: `DATE` is LST, so UTC = `DATE` − the station's fixed standard offset (the IANA zone's January offset, e.g. PHX −7). **Duplicate timestamps:** about 60 per year, all near DST changes (01:51/01:53 on fall-back day, 20:53 the evening before spring-forward). The two rows always differ, so keep the last one in file order and log the count.
@@ -142,10 +143,10 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - `wx_freezing` = FZ
      - `wx_intensity` = the highest of `-` (1), no prefix (2) and `+` (3) over precipitation tokens, or 0 if there are none.
      - A blank present-weather field means no weather (flags False), not missing.
-  7. **Raw window and the K target.** NOAA publishes whole-year files and keeps adding to the 2026 one (Achintya's copy: 1,100,569 rows up to Oct 2026; Armaan's Dec 10 copy: 1,136,201), so the full-file count can't be reproduced.
-     - `scripts/download_weather.py` keeps only rows with LST `DATE` < **2026-09-01T06:00**. That is at least 11:00 UTC at every top-30 station, which covers the last hourly row and its 3h lookback.
-     - `src/weather/clean.py` applies the same cap, so already-downloaded files work without touching `data/weather/` (rule 7).
-     - `src/utils/raw_summary.py` reports K inside the cap.
-     - **New K target: 1,042,971** (Achintya's copy), replacing 1,100,569 in `test_log.md`. Armaan confirms his copy gives the same number. If NOAA revised older rows and the counts differ, both use one shared copy of `data/weather/` (the D-010 exception) and record its count.
+  7. **Raw window, frozen copy and the K target.** NOAA publishes whole-year files and keeps revising them: 2025 gained 4,055 in-window rows between Nov 6 and Dec 10, and the 2026 file keeps growing past the cap. Re-downloading is therefore not reproducible, and `data/weather/` is frozen as follows.
+     - **Frozen copy:** Armaan's Dec 10 download (90 files). Armaan shares it on the team Drive, and Achintya replaces their local `data/weather/` with it once. This one replacement is the shared-copy exception under D-010; after it, rule 7 of CLAUDE.md (never modify `data/weather/`) applies as usual.
+     - **Manifest:** `scripts/weather_manifest.csv` (committed) lists each file's name, SHA-256, total rows and in-window rows. It is generated once from the frozen copy. `src/utils/raw_summary.py` checks the local files against it and reports any mismatch.
+     - **Window cap:** `scripts/download_weather.py` keeps only rows with LST `DATE` < **2026-09-01T06:00** (at least 11:00 UTC at every top-30 station, covering the last hourly row and its 3h lookback). `src/weather/clean.py` applies the same cap. The download script remains for documentation and recovery, but the manifest is the source of truth.
+     - **New K target: 1,047,026** in-window rows (2024 = 393,165, 2025 = 395,433, 2026 = 258,428), replacing 1,100,569 in `test_log.md`.
 - **Not in this decision:** the scheduled-traffic count source (Armaan's Step 1, `src/flights/`).
-- **Approved by:** [x] Achintya (2026-12-11, revision 1) [ ] Armaan
+- **Approved by:** [ ] Achintya [ ] Armaan
