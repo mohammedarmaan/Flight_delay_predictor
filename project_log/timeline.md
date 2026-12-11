@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-10 by Achintya
+**Last updated:** 2026-12-11 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -31,6 +31,7 @@
 - 2026-12-10: fixed Armaan's four D-014 review items in PR #1 (key collision handled in Step 1, sort-check bug, dest weather coverage note, key/meta roles). 72 tests pass. Reviewed his `s0-repro` branch: looks good.
 - 2026-12-10: merged Armaan's PR #2 into `s0-setup`. D-014 approved by both. Step 0 closed with PR #1 into `main`.
 - 2026-12-10: started Step 1 on `s1-weather-clean`. Profiled the raw weather and proposed D-015 (report types, time and duplicates, 3h resampling and fill, precip and trace, value cleaning, weather flags).
+- 2026-12-11: revised D-015 after Armaan's review: no precipitation forward-fill (routine-minute reports only), SG/UP added, hourly rows extended to Sep 1 08:00 UTC, raw window capped with new K target 1,042,971.
 
 ---
 
