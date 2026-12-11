@@ -106,7 +106,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-015: Weather cleaning rules (`src/weather/clean.py` → `weather_hourly`)
-- **Status:** PROPOSED (revision 2, 2026-12-11)
+- **Status:** APPROVED (2026-12-11, revision 2)
 - **Evidence (2026-12-10, Achintya):** profiled all 1,100,569 raw LCDv2 rows. The 30 stations are the correct airports (checked against `NAME`).
 - **Revision 1 (2026-12-11), after Armaan's review:**
   - Precipitation is never forward-filled. It comes only from each station's routine-minute report (rules 3 and 4).
@@ -149,4 +149,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - **Window cap:** `scripts/download_weather.py` keeps only rows with LST `DATE` < **2026-09-01T06:00** (at least 11:00 UTC at every top-30 station, covering the last hourly row and its 3h lookback). `src/weather/clean.py` applies the same cap. The download script remains for documentation and recovery, but the manifest is the source of truth.
      - **New K target: 1,047,026** in-window rows (2024 = 393,165, 2025 = 395,433, 2026 = 258,428), replacing 1,100,569 in `test_log.md`.
 - **Not in this decision:** the scheduled-traffic count source (Armaan's Step 1, `src/flights/`).
-- **Approved by:** [x] Achintya (2026-12-11, revision 2) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-11, revision 2) [x] Armaan (2026-12-11, revision 2; K = 1,047,026 confirmed on the frozen copy)
