@@ -148,4 +148,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - `src/utils/raw_summary.py` reports K inside the cap.
      - **New K target: 1,042,971** (Achintya's copy), replacing 1,100,569 in `test_log.md`. Armaan confirms his copy gives the same number. If NOAA revised older rows and the counts differ, both use one shared copy of `data/weather/` (the D-010 exception) and record its count.
 - **Not in this decision:** the scheduled-traffic count source (Armaan's Step 1, `src/flights/`).
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-11, revision 1) [ ] Armaan
