@@ -10,6 +10,8 @@
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | After the D-014 review fixes: sort check compares values (2 new tests), key-role test (5 cases) |
 | 2026-12-10 | Armaan | 0 | `python -m pytest -q` | 72 passed | On `s0-repro` after merging `origin/s0-setup` (D-014 review fixes). Also checked on a copy of PR #1: the old sort-bug repro is now rejected, and only primary-key columns have role `key`. Python 3.9.6 |
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | On `s0-setup` after merging PR #2. Final check before closing Step 0 |
+| 2026-12-11 | Achintya | 1 | `python -m pytest -q` | 77 passed | On `s1-weather-clean`. Added tests/test_weather_manifest.py (5 tests: cap matches download script, cap boundary, manifest round trip, changed/missing/extra files, committed manifest = D-015 targets). 1 warning: urllib3 NotOpenSSLWarning (macOS LibreSSL), harmless |
+| 2026-12-11 | Achintya | 1 | `python -m src.utils.raw_summary` | match | N = 18,809,412, M = 12,185,464, K = 1,047,026 (in-window, D-015), manifest match. Frozen copy (Armaan's Dec 10 download) swapped in; all 90 SHA-256 match Armaan's list |
 
 ## Reproducibility targets (from the proposal)
 
@@ -17,4 +19,4 @@
 |---|---|
 | Total flights, Jan 2024 – Aug 2026 | 18,809,412 |
 | Flights at top-30 origins | 12,185,464 |
-| Weather records | 1,100,569 |
+| Weather records in window (LST `DATE` < 2026-09-01T06:00), frozen copy | 1,047,026 (2024 = 393,165, 2025 = 395,433, 2026 = 258,428). Replaced 1,100,569 (whole files, Nov 6 download) under D-015 rule 7 on 2026-12-11. Per-file checksums: `scripts/weather_manifest.csv` |
