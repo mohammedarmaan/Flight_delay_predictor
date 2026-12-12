@@ -159,4 +159,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
     - An intensity mark inside a token applies to the code after it (`TS+HAIL` is heavy hail). A mark on a code with no precipitation (`-FZ DZ`) applies to the precipitation token that follows it in the same part.
   - **6c. "Vicinity" (`VC`) codes count only for thunder.** `VCTS` sets `wx_thunder` as before (thunder nearby stops ramp work). `VCSH` (1,521 tokens) and `VCFG` (78) describe weather near, not at, the airport, so they no longer set `wx_rain` or `wx_fog`. Under the current wording they would.
   - Flags are otherwise unchanged: the union over all three parts.
-- **Revision 3 approved by:** [ ] Achintya [ ] Armaan
+- **Revision 3 approved by:** [x] Achintya (2026-12-11) [ ] Armaan
