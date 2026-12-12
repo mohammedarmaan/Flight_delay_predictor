@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-11 by Achintya
+**Last updated:** 2026-12-12 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -18,10 +18,10 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 1. Weather cleaning on `s1-weather-clean`. D-015 rule 7 is done: frozen copy swapped in, manifest committed, raw_summary K = 1,047,026. Proposed D-015 revision 3 (rule 6, present-weather intensity). `src/weather/clean.py` → `weather_hourly.parquet` starts once revision 3 is approved.
+**Now:** Step 1. Weather cleaning on `s1-weather-clean`. `src/weather/clean.py` written and run: `weather_hourly` validates, K reconciles, coverage reported, snowstorm check passes, 114 tests pass. Proposed D-015 revision 4 (wind speed, gust and direction from the same report). After approval: apply it, rerun, then open the Step 1 weather PR.
 **Next:** Step 2. Weather and holiday features (`src/weather/features.py`).
-**Waiting on:** both approvals of D-015 revision 3 (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
-**Armaan is waiting on me for:** review of D-016 (sent 2026-12-11 via chat)
+**Waiting on:** both approvals of D-015 revision 4 (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
+**Armaan is waiting on me for:** nothing (D-016 revision 1 approved 2026-12-12; he ticks my box on his branch)
 
 **Log**
 - 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
@@ -34,6 +34,7 @@
 - 2026-12-11: revised D-015 after Armaan's review: no precipitation forward-fill (routine-minute reports only), SG/UP added, hourly rows extended to Sep 1 08:00 UTC, raw window capped with new K target 1,042,971.
 - 2026-12-11: our weather copies differ by 4,055 rows (all 2025, NOAA revisions). Revision 2 of D-015 freezes Armaan's Dec 10 copy plus a SHA-256 manifest, with K = 1,047,026. Approvals reset.
 - 2026-12-11: D-015 revision 2 approved by both. Swapped in the frozen copy (all 90 SHA-256 match), committed `scripts/weather_manifest.csv`, capped `download_weather.py`, raw_summary checks the manifest (K = 1,047,026, match). 77 tests pass. Reviewed D-016 (top 30 and DJT verified; GUM→HNL date-line bug in rule 3). Proposed D-015 revision 3: intensity is only marked in the first present-weather part.
+- 2026-12-12: D-015 revision 3 approved by both; approved D-016 revision 1 (date-line rule checked: exactly 974 GUM→HNL). Wrote and ran `src/weather/clean.py`: 701,550 rows, K reconciles, coverage min 96.91% (FLL), IAH and DCA snowstorms look right. 114 tests pass, including two leakage tests. The first run showed rules 3 and 5 conflict for gust and wind direction (about 80k hours), so I proposed revision 4.
 
 ---
 

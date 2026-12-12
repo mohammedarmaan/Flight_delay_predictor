@@ -12,6 +12,8 @@
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | On `s0-setup` after merging PR #2. Final check before closing Step 0 |
 | 2026-12-11 | Achintya | 1 | `python -m pytest -q` | 77 passed | On `s1-weather-clean`. Added tests/test_weather_manifest.py (5 tests: cap matches download script, cap boundary, manifest round trip, changed/missing/extra files, committed manifest = D-015 targets). 1 warning: urllib3 NotOpenSSLWarning (macOS LibreSSL), harmless |
 | 2026-12-11 | Achintya | 1 | `python -m src.utils.raw_summary` | match | N = 18,809,412, M = 12,185,464, K = 1,047,026 (in-window, D-015), manifest match. Frozen copy (Armaan's Dec 10 download) swapped in; all 90 SHA-256 match Armaan's list |
+| 2026-12-12 | Achintya | 1 | `python -m pytest -q` | 114 passed | Added tests/test_weather_clean.py (37 tests): offsets and LST→UTC, duplicates, report types, window cap, value parsing, present weather (rev 3 cases), routine minute, 3h window and wx_filled, precip never forward-filled, specials ignored. Leakage: brute-force check against past-only reports, and perturbing reports after T leaves earlier hours unchanged. 1 warning (urllib3/LibreSSL) |
+| 2026-12-12 | Achintya | 1 | `python -m src.weather.clean` | pass | weather_hourly validates. 701,550 rows (30 × 23,385 hours), one per airport-hour. K: 1,047,026 = manifest → 820,578 METAR → 820,517 after 61 duplicate timestamps. 1,967 filled, 1,715 missing hours. Coverage min 96.91% (FLL), median 99.93%. Snowstorm check: IAH 2025-01-21 (10 snow hours, −2.2 °C) and DCA 2025-01-06 (20 snow hours, intensity 3, 0.4 km visibility, 21.4 mm) look right |
 
 ## Reproducibility targets (from the proposal)
 
