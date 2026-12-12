@@ -106,20 +106,27 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-016: Flights cleaning rules (`src/flights/clean.py` → `flights_all`, `flights_clean`)
-- **Status:** PROPOSED (2026-12-11, Armaan)
+- **Status:** PROPOSED (revision 1, 2026-12-11, Armaan)
 - **Evidence (2026-12-11, Armaan):** profiled all 18,809,412 raw BTS rows on Armaan's machine.
+- **Revision 1 (2026-12-11), after Achintya's review:**
+  - Rule 3: fixed the date-line bug Achintya found (974 GUM→HNL arrivals a day late). Achintya's suggested fix ("closest of D−1, D, D+1 to departure + `CRSElapsedTime`") was tested on all rows. It also moves 138 other flights, 78 of them to arrive before they depart, because of bad `CRSElapsedTime` values, so a narrower version is used. Also fixed two bugs found while testing: rolling by 24h of UTC instead of one local calendar day (wrong by 1h on clock-change nights), and the fall-back hour, which occurs twice.
+  - Rule 1: `src/utils/airports.py` also gives every airport's timezone, so flights and weather use one source.
+  - Rule 2: added a test that previous-leg linking works across PBI/DJT.
 - **Proposal:**
-  1. **Fixed top-30 list.** The 30 origins are written out as a constant in a new shared module, `src/utils/airports.py` (`TOP30`), not recomputed on each run. They are the 30 busiest origins over Jan 2024 – Aug 2026, and the same 30 as over the training period alone, so choosing them uses no test-period information. They are also exactly the 30 weather stations. #30 is DAL (190,989 flights), well clear of #31, STL (171,402).
+  1. **Fixed top-30 list and one timezone source.** A new shared module, `src/utils/airports.py`, holds `TOP30` (the 30 origins, written out, not recomputed on each run) and `airport_tz(code)` (IANA timezone for any airport, from `airportsdata`, with the PBI/DJT handling of rule 2). Both `src/flights/` and `src/weather/` take timezones from it. They are the 30 busiest origins over Jan 2024 – Aug 2026, and the same 30 as over the training period alone, so choosing them uses no test-period information. They are also exactly the 30 weather stations. #30 is DAL (190,989 flights), well clear of #31, STL (171,402).
   2. **Airport code DJT → PBI.** West Palm Beach changed its code from PBI to DJT in August 2026 (4,142 rows, all 2026-08-01 to 08-31; no PBI rows that month). All DJT values in `origin`/`dest` are mapped back to PBI. Otherwise:
      - `dest = DJT` appears only in the test set (a category never seen in training), and
      - previous-leg linking (D-012) breaks for aircraft that arrive as PBI and leave as DJT.
      PBI's timezone is America/New_York. The other 364 airports get their IANA timezone from `airportsdata`. Any airport without one fails the run.
-  3. **Scheduled times (D-011).**
+     - **Test:** a synthetic aircraft that arrives at PBI on 2026-07-31 and departs as DJT on 2026-08-01 must link as previous leg (D-012).
+  3. **Scheduled times (D-011, made precise).** All "add a day" steps change the **local calendar date** and then convert to UTC. Adding 24h of UTC time is wrong by 1h when the clocks change overnight. On 2025-11-02 that put two SEA departures' arrivals before their departures.
      - `sched_dep_utc` = `FlightDate` + `CRSDepTime` in the origin's zone (`2400` → 00:00 on the next day).
-     - `sched_arr_utc` = `FlightDate` + `CRSArrTime` in the destination's zone, plus 1 day if that is not after `sched_dep_utc` (628,590 rows cross midnight).
-     - `cutoff_ts` = `sched_dep_utc` − 2h.
+     - `sched_arr_utc`: start from `FlightDate` + `CRSArrTime` in the destination's zone. If that is not after `sched_dep_utc`, move to the next local day (628,590 rows cross midnight).
+     - **Date line:** then, if the previous local day is still after `sched_dep_utc` and is closer to `sched_dep_utc` + `CRSElapsedTime`, use it instead. This changes exactly the 974 GUM→HNL flights, which land at HNL on the local day before they left Guam. The rule only moves an arrival one day *earlier*, and only when a valid `CRSElapsedTime` agrees, so bad durations can't push arrivals later. Achintya's three-candidate version would have moved 138 other flights on such values, 78 of them to before departure.
+     - **Clock-change hours.** A local time in the fall-back hour occurs twice (10 departures, 61 arrivals). A departure takes the first occurrence (daylight time). An arrival takes whichever occurrence is closer to `sched_dep_utc` + `CRSElapsedTime`, or the first if there is no valid duration. A local time in the spring-forward gap doesn't exist, so it moves forward to the first valid time. Both counts are logged.
+     - Checks: `sched_arr_utc > sched_dep_utc` for every row (a failure stops the run), and `cutoff_ts` = `sched_dep_utc` − 2h.
      - `crs_elapsed_min` = BTS `CRSElapsedTime`, but set to NaN when it is ≤ 0 or > 900 min (22 rows; values of −160 to 1,510 min; almost all cancelled or diverted). The count is logged.
-     - Rows where `sched_arr_utc − sched_dep_utc` differs from `CRSElapsedTime` by more than 60 min are counted and logged, not dropped.
+     - Rows where `sched_arr_utc − sched_dep_utc` differs from `CRSElapsedTime` by more than 60 min are counted and logged, not dropped. About 270 rows after the fixes above, down from 1,247 before.
   4. **Actual times (never-feature columns).** `dep_actual_utc` = `sched_dep_utc` + `DepDelay` minutes, and `arr_actual_utc` = `sched_arr_utc` + `ArrDelay` minutes. Null when the delay is null (cancelled, and diverted arrivals).
      - Why not roll clock times forward like the scheduled ones: 117,040 flights left on the local day after their scheduled date, 219 left before midnight of the previous day (early departures), and 1,718 were delayed by 24h or more. A clock time alone can't place those on the right day. The delay columns carry the day: `DepTime` matches `CRSDepTime` + `DepDelay` (mod 24h) in 99.999% of rows, and `ArrTime` matches `CRSArrTime` + `ArrDelay` in 99.998% (289 rows off; logged).
      - **Clarifies D-012:** D-012 forbids reading `DepDelay`/`ArrDelay` as previous-leg features. Here they are used only to place the actual timestamps on the right day. Previous-leg status and known delay are still computed from these timestamps, gated by `cutoff_ts`, exactly as D-012 says.
