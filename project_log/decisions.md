@@ -106,7 +106,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-015: Weather cleaning rules (`src/weather/clean.py` → `weather_hourly`)
-- **Status:** APPROVED (2026-12-11, revision 2)
+- **Status:** APPROVED (2026-12-11, revision 2). Revision 3 (rule 6 only) PROPOSED 2026-12-11. Rules 1–5 and 7 stay approved.
 - **Evidence (2026-12-10, Achintya):** profiled all 1,100,569 raw LCDv2 rows. The 30 stations are the correct airports (checked against `NAME`).
 - **Revision 1 (2026-12-11), after Armaan's review:**
   - Precipitation is never forward-filled. It comes only from each station's routine-minute report (rules 3 and 4).
@@ -150,3 +150,13 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - **New K target: 1,047,026** in-window rows (2024 = 393,165, 2025 = 395,433, 2026 = 258,428), replacing 1,100,569 in `test_log.md`.
 - **Not in this decision:** the scheduled-traffic count source (Armaan's Step 1, `src/flights/`).
 - **Approved by:** [x] Achintya (2026-12-11, revision 2) [x] Armaan (2026-12-11, revision 2; K = 1,047,026 confirmed on the frozen copy)
+- **Revision 3 (PROPOSED 2026-12-11, Achintya): rule 6 only.** Found while writing the parser (frozen copy, in-window METAR reports).
+  - **Evidence.** `HourlyPresentWeatherType` always has three `|` parts: automated METAR codes, then two manual-code parts. Only the first part carries intensity: 57,124 of its 99,767 non-empty values have a `-` or `+`, against 11 of 134,385 in part 2 and 0 of 78,186 in part 3. Parts 2 and 3 write light rain as plain `RA` (for example `-RA:02 |RA |RA`). Taking the highest intensity over all parts, as rule 6 says, would therefore score almost every light-precipitation report as moderate (2).
+  - **6a. Intensity from part 1 only.** `wx_intensity` = the highest of `-` (1), no prefix (2) and `+` (3) over precipitation tokens (RA/SN/DZ/PL/GS/GR/SG/UP, as in rule 4) in the first part. If the first part has no precipitation token but part 2 or 3 does (22,854 reports), `wx_intensity` = 2: METAR's default when no mark is given. If no part has one, 0.
+  - **6b. Token clean-up.**
+    - Ignore `s` (suspect marker), bare numbers (`27`, `12`, ...: manual codes with no METAR meaning) and `*`.
+    - Read `HAIL` as `GR`, so it counts as precipitation (rule 4) and for intensity.
+    - An intensity mark inside a token applies to the code after it (`TS+HAIL` is heavy hail). A mark on a code with no precipitation (`-FZ DZ`) applies to the precipitation token that follows it in the same part.
+  - **6c. "Vicinity" (`VC`) codes count only for thunder.** `VCTS` sets `wx_thunder` as before (thunder nearby stops ramp work). `VCSH` (1,521 tokens) and `VCFG` (78) describe weather near, not at, the airport, so they no longer set `wx_rain` or `wx_fog`. Under the current wording they would.
+  - Flags are otherwise unchanged: the union over all three parts.
+- **Revision 3 approved by:** [ ] Achintya [ ] Armaan
