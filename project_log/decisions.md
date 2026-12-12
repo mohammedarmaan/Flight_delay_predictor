@@ -106,7 +106,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-015: Weather cleaning rules (`src/weather/clean.py` → `weather_hourly`)
-- **Status:** APPROVED (2026-12-11, revision 3; rule 6 revised, rules 1–5 and 7 as approved in revision 2)
+- **Status:** APPROVED (2026-12-11, revision 3; rule 6 revised, rules 1–5 and 7 as approved in revision 2). Revision 4 (wind group, rules 3 and 5) PROPOSED 2026-12-12.
 - **Evidence (2026-12-10, Achintya):** profiled all 1,100,569 raw LCDv2 rows. The 30 stations are the correct airports (checked against `NAME`).
 - **Revision 1 (2026-12-11), after Armaan's review:**
   - Precipitation is never forward-filled. It comes only from each station's routine-minute report (rules 3 and 4).
@@ -160,3 +160,9 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - **6c. "Vicinity" (`VC`) codes count only for thunder.** `VCTS` sets `wx_thunder` as before (thunder nearby stops ramp work). `VCSH` (1,521 tokens) and `VCFG` (78) describe weather near, not at, the airport, so they no longer set `wx_rain` or `wx_fog`. Under the current wording they would.
   - Flags are otherwise unchanged: the union over all three parts.
 - **Revision 3 approved by:** [x] Achintya (2026-12-11) [x] Armaan (2026-12-11; counts checked on the frozen copy: 6a and 6c confirmed, 22,936 vs 22,854 part-2/3-only reports is a token-matching detail)
+- **Revision 4 (PROPOSED 2026-12-12, Achintya): wind group, rules 3 and 5.** Found on the first full run of `clean.py`.
+  - **Conflict.** Rule 3 fills *every* variable with its latest non-null value in the 3h lookback. Rule 5 says gust "stays NaN when no gust is reported", and wind direction is NaN for calm or `VRB`. In those cases NaN means "no gust" or "no single direction", not "missing". Rule 3 then replaces it with an older value.
+  - **Size (frozen copy, 699,833 hours with weather).** In **79,539** hours (11%) the latest wind report has no gust, but rule 3 copies a gust from an earlier report. In **73,523** hours the latest report is calm or variable, but rule 3 copies an older direction. These are reported gusts and directions that the current observation contradicts.
+  - **Proposal.** Treat wind as one group. `wind_speed_ms`, `wind_gust_ms` and `wind_dir_deg` all come from the latest report with a non-null wind speed in the 3h lookback, including its NaNs. Every other variable keeps rule 3 unchanged. Wind speed itself is unchanged, since it is already the latest non-null value.
+  - Leakage is unaffected: the group still uses only reports with `obs_time_utc ≤ hour_end_utc`.
+- **Revision 4 approved by:** [ ] Achintya [ ] Armaan
