@@ -18,9 +18,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 1. Weather cleaning on `s1-weather-clean`. `src/weather/clean.py` written and run: `weather_hourly` validates, K reconciles, coverage reported, snowstorm check passes, 114 tests pass. Proposed D-015 revision 4 (wind speed, gust and direction from the same report). After approval: apply it, rerun, then open the Step 1 weather PR.
+**Now:** Step 1 weather cleaning is in review: PR from `s1-weather-clean` to `main`. `weather_hourly` validates (701,550 rows), K reconciles, coverage min 96.91% (FLL), snowstorm check passes, 116 tests pass. D-015 approved through revision 4.
 **Next:** Step 2. Weather and holiday features (`src/weather/features.py`).
-**Waiting on:** both approvals of D-015 revision 4 (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
+**Waiting on:** Armaan's review of the weather PR, including running `python -m src.weather.clean` on his machine to confirm the logged counts match (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
 **Armaan is waiting on me for:** nothing (D-016 revision 1 approved 2026-12-12; he ticks my box on his branch)
 
 **Log**
@@ -35,6 +35,7 @@
 - 2026-12-11: our weather copies differ by 4,055 rows (all 2025, NOAA revisions). Revision 2 of D-015 freezes Armaan's Dec 10 copy plus a SHA-256 manifest, with K = 1,047,026. Approvals reset.
 - 2026-12-11: D-015 revision 2 approved by both. Swapped in the frozen copy (all 90 SHA-256 match), committed `scripts/weather_manifest.csv`, capped `download_weather.py`, raw_summary checks the manifest (K = 1,047,026, match). 77 tests pass. Reviewed D-016 (top 30 and DJT verified; GUM→HNL date-line bug in rule 3). Proposed D-015 revision 3: intensity is only marked in the first present-weather part.
 - 2026-12-12: D-015 revision 3 approved by both; approved D-016 revision 1 (date-line rule checked: exactly 974 GUM→HNL). Wrote and ran `src/weather/clean.py`: 701,550 rows, K reconciles, coverage min 96.91% (FLL), IAH and DCA snowstorms look right. 114 tests pass, including two leakage tests. The first run showed rules 3 and 5 conflict for gust and wind direction (about 80k hours), so I proposed revision 4.
+- 2026-12-12: D-015 revision 4 approved by both. Applied the wind group and reran: only gust and direction changed (79,539 and 73,523 hours, as proposed). 116 tests pass. Weather cleaning moved to review.
 
 ---
 
@@ -60,7 +61,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | Step | Target | Achintya | Armaan | Merged on |
 |---|---|---|---|---|
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
-| 1. Clean | Nov 19 – 23 | 🔄 | 🔄 | |
+| 1. Clean | Nov 19 – 23 | 👀 | 🔄 | |
 | 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |

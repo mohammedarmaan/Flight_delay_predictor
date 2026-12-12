@@ -1,4 +1,4 @@
-"""Tests for src/weather/clean.py (D-015 revisions 2 and 3)."""
+"""Tests for src/weather/clean.py (D-015 revisions 2 to 4)."""
 import numpy as np
 import pandas as pd
 import pytest
@@ -169,6 +169,29 @@ def test_reports_after_hour_end_are_never_used():
     assert _at(h, "2024-03-01 11:00")["temp_c"] == 6.0          # report exactly at hour_end is used
     assert _at(h, "2024-03-01 11:00")["obs_time_utc"] == pd.Timestamp("2024-03-01 11:00", tz="UTC")
     assert _at(h, "2024-03-01 12:00")["temp_c"] == 99.0
+
+
+def test_wind_group_keeps_no_gust_and_calm_from_latest_report():
+    """Revision 4: speed, gust and direction come from the same (latest) wind report."""
+    rows = ROUTINE + [{"utc": "2024-03-01 09:54", "HourlyWindSpeed": 12.0, "HourlyWindGustSpeed": 18.0,
+                       "HourlyWindDirection": "270"},
+                      {"utc": "2024-03-01 10:54", "HourlyWindSpeed": 0.0, "HourlyWindGustSpeed": None,
+                       "HourlyWindDirection": "000"}]
+    row = _at(_hourly(rows, "2024-03-01 11:00", "2024-03-01 11:00"), "2024-03-01 11:00")
+    assert row["wind_speed_ms"] == 0.0
+    assert pd.isna(row["wind_gust_ms"])      # no gust now: not the 18.0 from an hour earlier
+    assert pd.isna(row["wind_dir_deg"])      # calm now: not the 270 from an hour earlier
+
+
+def test_wind_group_skips_reports_without_wind_and_respects_window():
+    rows = ROUTINE + [{"utc": "2024-03-01 09:30", "REPORT_TYPE": "FM-16", "HourlyWindSpeed": 9.0,
+                       "HourlyWindGustSpeed": 15.0, "HourlyWindDirection": "VRB"},
+                      {"utc": "2024-03-01 10:54", "HourlyWindSpeed": None, "HourlyWindDirection": None}]
+    h = _hourly(rows, "2024-03-01 11:00", "2024-03-01 13:00")
+    row = _at(h, "2024-03-01 11:00")         # latest report has no wind: use the 09:30 wind group
+    assert (row["wind_speed_ms"], row["wind_gust_ms"]) == (9.0, 15.0) and pd.isna(row["wind_dir_deg"])
+    later = _at(h, "2024-03-01 13:00")       # 09:30 is now more than 3h old
+    assert pd.isna(later["wind_speed_ms"]) and pd.isna(later["wind_gust_ms"]) and not later["wx_missing"]
 
 
 def test_three_hour_window_is_strict_and_filled_flag():

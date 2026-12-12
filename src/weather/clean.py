@@ -1,4 +1,4 @@
-"""Clean raw LCDv2 weather into one row per airport-hour (D-015, revisions 2 and 3).
+"""Clean raw LCDv2 weather into one row per airport-hour (D-015, revisions 2 to 4).
 
 Input:  data/weather/<AIRPORT>_<YEAR>.parquet  (frozen copy, checked against the manifest)
 Output: data/clean/weather_hourly.parquet       (schema WEATHER_HOURLY)
@@ -63,8 +63,11 @@ NUMERIC_SOURCES = {
     "altimeter_hpa": "HourlyAltimeterSetting",
 }
 RAW_COLUMNS = ["DATE", "REPORT_TYPE", "HourlyPrecipitation", "HourlyPresentWeatherType"] + list(NUMERIC_SOURCES.values())
-# Every variable except precipitation: latest non-null value in the 3h lookback (rule 3).
-FILLED_COLUMNS = [c for c in NUMERIC_SOURCES] + FLAG_COLUMNS + ["wx_intensity"]
+# Revision 4: wind speed, gust and direction come together from the latest report with a
+# wind speed (gust NaN = no gust; direction NaN = calm or variable, rule 5).
+WIND_GROUP = ["wind_speed_ms", "wind_gust_ms", "wind_dir_deg"]
+# Every other variable except precipitation: latest non-null value in the 3h lookback (rule 3).
+FILLED_COLUMNS = [c for c in NUMERIC_SOURCES if c not in WIND_GROUP] + FLAG_COLUMNS + ["wx_intensity"]
 
 log = logging.getLogger("weather_clean")
 
@@ -270,13 +273,20 @@ def prepare_reports(raw: pd.DataFrame, offset: pd.Timedelta, stats: Dict[str, in
 # Hourly resampling (rules 3 and 4)
 # ---------------------------------------------------------------------------
 
-def _latest(grid: pd.DataFrame, obs: pd.DataFrame, value: str, window: pd.Timedelta) -> pd.Series:
-    """Latest non-null ``value`` with hour_end - window < obs_time <= hour_end, else NaN."""
-    o = obs.loc[obs[value].notna(), ["obs_time_utc", value]]
+def _latest_group(grid: pd.DataFrame, obs: pd.DataFrame, key: str, values: List[str],
+                  window: pd.Timedelta) -> pd.DataFrame:
+    """``values`` from the latest report with non-null ``key`` and
+    hour_end - window < obs_time <= hour_end (NaNs in that report are kept), else NaN."""
+    o = obs.loc[obs[key].notna(), ["obs_time_utc"] + values]
     m = pd.merge_asof(grid[["hour_end_utc"]], o, left_on="hour_end_utc", right_on="obs_time_utc",
                       direction="backward", allow_exact_matches=True)
     stale = (m["hour_end_utc"] - m["obs_time_utc"]) >= window
-    return m[value].mask(stale).set_axis(grid.index)
+    return m[values].mask(stale, axis=0).set_axis(grid.index)
+
+
+def _latest(grid: pd.DataFrame, obs: pd.DataFrame, value: str, window: pd.Timedelta) -> pd.Series:
+    """Latest non-null ``value`` with hour_end - window < obs_time <= hour_end, else NaN."""
+    return _latest_group(grid, obs, value, [value], window)[value]
 
 
 def resample_hourly(reports: pd.DataFrame, airport: str,
@@ -293,6 +303,9 @@ def resample_hourly(reports: pd.DataFrame, airport: str,
 
     for col in FILLED_COLUMNS:
         out[col] = _latest(grid, reports, col, LOOKBACK)
+    wind = _latest_group(grid, reports, "wind_speed_ms", WIND_GROUP, LOOKBACK)
+    for col in WIND_GROUP:
+        out[col] = wind[col]
     routine = reports[reports["is_routine"]]
     out["precip_mm"] = _latest(grid, routine, "precip_mm", PRECIP_WINDOW)
 
