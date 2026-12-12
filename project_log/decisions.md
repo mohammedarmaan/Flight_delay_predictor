@@ -165,4 +165,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - **Size (frozen copy, 699,833 hours with weather).** In **79,539** hours (11%) the latest wind report has no gust, but rule 3 copies a gust from an earlier report. In **73,523** hours the latest report is calm or variable, but rule 3 copies an older direction. These are reported gusts and directions that the current observation contradicts.
   - **Proposal.** Treat wind as one group. `wind_speed_ms`, `wind_gust_ms` and `wind_dir_deg` all come from the latest report with a non-null wind speed in the 3h lookback, including its NaNs. Every other variable keeps rule 3 unchanged. Wind speed itself is unchanged, since it is already the latest non-null value.
   - Leakage is unaffected: the group still uses only reports with `obs_time_utc ≤ hour_end_utc`.
-- **Revision 4 approved by:** [ ] Achintya [ ] Armaan
+- **Revision 4 approved by:** [x] Achintya (2026-12-12) [ ] Armaan
