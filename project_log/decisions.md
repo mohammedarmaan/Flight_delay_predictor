@@ -106,7 +106,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-015: Weather cleaning rules (`src/weather/clean.py` → `weather_hourly`)
-- **Status:** APPROVED (2026-12-11, revision 2). Revision 3 (rule 6 only) PROPOSED 2026-12-11. Rules 1–5 and 7 stay approved.
+- **Status:** APPROVED (2026-12-11, revision 3; rule 6 revised, rules 1–5 and 7 as approved in revision 2)
 - **Evidence (2026-12-10, Achintya):** profiled all 1,100,569 raw LCDv2 rows. The 30 stations are the correct airports (checked against `NAME`).
 - **Revision 1 (2026-12-11), after Armaan's review:**
   - Precipitation is never forward-filled. It comes only from each station's routine-minute report (rules 3 and 4).
@@ -159,4 +159,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
     - An intensity mark inside a token applies to the code after it (`TS+HAIL` is heavy hail). A mark on a code with no precipitation (`-FZ DZ`) applies to the precipitation token that follows it in the same part.
   - **6c. "Vicinity" (`VC`) codes count only for thunder.** `VCTS` sets `wx_thunder` as before (thunder nearby stops ramp work). `VCSH` (1,521 tokens) and `VCFG` (78) describe weather near, not at, the airport, so they no longer set `wx_rain` or `wx_fog`. Under the current wording they would.
   - Flags are otherwise unchanged: the union over all three parts.
-- **Revision 3 approved by:** [x] Achintya (2026-12-11) [ ] Armaan
+- **Revision 3 approved by:** [x] Achintya (2026-12-11) [x] Armaan (2026-12-11; counts checked on the frozen copy: 6a and 6c confirmed, 22,936 vs 22,854 part-2/3-only reports is a token-matching detail)
