@@ -106,7 +106,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-015: Weather cleaning rules (`src/weather/clean.py` → `weather_hourly`)
-- **Status:** APPROVED (2026-12-11, revision 3; rule 6 revised, rules 1–5 and 7 as approved in revision 2). Revision 4 (wind group, rules 3 and 5) PROPOSED 2026-12-12.
+- **Status:** APPROVED (2026-12-12, revision 4; wind group in rules 3 and 5, rule 6 as revised in revision 3, the rest as approved in revision 2)
 - **Evidence (2026-12-10, Achintya):** profiled all 1,100,569 raw LCDv2 rows. The 30 stations are the correct airports (checked against `NAME`).
 - **Revision 1 (2026-12-11), after Armaan's review:**
   - Precipitation is never forward-filled. It comes only from each station's routine-minute report (rules 3 and 4).
@@ -165,4 +165,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - **Size (frozen copy, 699,833 hours with weather).** In **79,539** hours (11%) the latest wind report has no gust, but rule 3 copies a gust from an earlier report. In **73,523** hours the latest report is calm or variable, but rule 3 copies an older direction. These are reported gusts and directions that the current observation contradicts.
   - **Proposal.** Treat wind as one group. `wind_speed_ms`, `wind_gust_ms` and `wind_dir_deg` all come from the latest report with a non-null wind speed in the 3h lookback, including its NaNs. Every other variable keeps rule 3 unchanged. Wind speed itself is unchanged, since it is already the latest non-null value.
   - Leakage is unaffected: the group still uses only reports with `obs_time_utc ≤ hour_end_utc`.
-- **Revision 4 approved by:** [x] Achintya (2026-12-12) [ ] Armaan
+- **Revision 4 approved by:** [x] Achintya (2026-12-12) [x] Armaan (2026-12-12; counts checked on the frozen copy: 79,519 gust and 73,517 direction hours, matching up to hour-grid detail)
