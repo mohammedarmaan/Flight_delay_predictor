@@ -10,6 +10,7 @@
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | After the D-014 review fixes: sort check compares values (2 new tests), key-role test (5 cases) |
 | 2026-12-10 | Armaan | 0 | `python -m pytest -q` | 72 passed | On `s0-repro` after merging `origin/s0-setup` (D-014 review fixes). Also checked on a copy of PR #1: the old sort-bug repro is now rejected, and only primary-key columns have role `key`. Python 3.9.6 |
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | On `s0-setup` after merging PR #2. Final check before closing Step 0 |
+| 2026-12-12 | Armaan | 1 | `python -m pytest -q` | 72 passed, 1 skipped | Added tests/test_flights_clean.py (17 tests for D-003, D-004, D-011, D-012, D-014 rules), drafted ahead of src/flights/clean.py; the module is skipped until clean.py exists. Python 3.9.6 |
 
 ## Reproducibility targets (from the proposal)
 
