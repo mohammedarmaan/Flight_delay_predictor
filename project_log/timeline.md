@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-13 by Armaan
+**Last updated:** 2026-12-13 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -20,9 +20,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 1 closed (2026-12-13). Starting Step 2: weather and holiday features (`src/weather/features.py`).
+**Now:** Step 2 on `s2-weather-features`: proposed D-019 (weather and holiday features). I approved it; no feature code until Armaan does.
 **Next:** `src/build_features.py` with Armaan, then Step 3.
-**Waiting on:** nothing for now (`cutoff_ts` is in `flights_clean`). The BTS spot-check (D-018) is due before Step 3.
+**Waiting on:** Armaan's review of D-019 (it changes the `features` schema and sets the interface `build_features.py` calls). The BTS spot-check (D-018) is due before Step 3.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -43,6 +43,7 @@
 - 2026-12-13: checked Armaan's `main` merge in PR #4 (both sides kept, code unchanged since review), approved and merged it. 158 tests pass on `main` (`6d817a4`). Only the BTS spot-check is left before Step 1 closes.
 - 2026-12-13: transtats.bts.gov still down. Proposed D-018: close Step 1 now and carry the BTS spot-check over, due before Step 3 starts.
 - 2026-12-13: D-018 approved by both (revision 1 lists the 5 flights and adds a hash recheck after any fix). Merged PR #7 (D-018) and PR #8 (shorter commit messages). Closed Step 1.
+- 2026-12-13: started Step 2. Rebuilt `flights_all` and `flights_clean` from `main` (same content hashes), profiled them with `weather_hourly`, and proposed D-019 (origin and destination weather at the cutoff, 3h totals, `dest_wx_covered`, wind direction as sin/cos, holidays). Approved it myself.
 
 ---
 
@@ -72,7 +73,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 |---|---|---|---|---|
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
-| 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
+| 2. Features | Nov 24 – 27 | 🔄 | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
