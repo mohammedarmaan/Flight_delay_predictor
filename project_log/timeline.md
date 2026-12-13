@@ -8,19 +8,21 @@
 
 ---
 
-## Current step: Step 1 (Clean)
+## Current step: Step 2 (Features)
 
-**Exit gate:** `flights_all`, `flights_clean` and `weather_hourly` pass schema validation · row counts reconcile (12,185,464 top-30 flights minus exclusions; 1,100,569 weather records) · one row per airport-hour · `pytest` green
-**Open decisions for this step (to be proposed):** scheduled-traffic count source · weather resampling and forward-fill rule (including duplicate timestamps) · trace-precipitation encoding
+**Exit gate:** `data/features/features.parquet` built by `src/build_features.py` and schema-valid · every time-varying feature (weather, previous leg, congestion) has a leakage test that injects a record after `cutoff_ts` and shows it isn't used · no never-feature columns in the output · missing-value share per feature logged · `pytest` green
+**Open decisions for this step (to be proposed):** final feature list · whether to use destination weather · `prev_leg_status` categories · historical route/carrier delay rates (training period only, if used)
+**Carried over from Step 1 (D-018):** Armaan's 5-flight BTS spot-check on `s1-bts-spotcheck`, due before Step 3 starts. A mismatch is a Step 1 bug: fix, rerun, both recompare the flights content hashes, rebuild Step 2 outputs.
+**Step 1 closed:** 2026-12-13 (PRs #3 weather and #4 flights merged to `main`; D-015 to D-018 approved). Exit gate met: `flights_all` 18,809,410, `flights_clean` 11,951,549 (12,185,464 top-30 flights minus exclusions, logged), `weather_hourly` 701,550 rows, one per airport-hour (1,047,026 raw weather records in window under D-015, not 1,100,569), 158 tests pass. Both outputs reproduced on both machines (same content hashes).
 **Step 0 closed:** 2026-12-10 (PR #1 merged to `main`; D-010 to D-014 approved)
 
 ---
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 1 weather (PR #3) and flights (PR #4) are both merged to `main` (2026-12-13). 158 tests pass on `main`.
-**Next:** Step 2. Weather and holiday features (`src/weather/features.py`), once Step 1 closes.
-**Waiting on:** Armaan's review of D-018 (close Step 1 now, BTS spot-check deferred until before Step 3; transtats.bts.gov down on 2026-12-13). Otherwise, his spot-check PR. Then I close Step 1.
+**Now:** Step 1 closed (2026-12-13). Starting Step 2: weather and holiday features (`src/weather/features.py`).
+**Next:** `src/build_features.py` with Armaan, then Step 3.
+**Waiting on:** nothing for now (`cutoff_ts` is in `flights_clean`). The BTS spot-check (D-018) is due before Step 3.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -40,6 +42,7 @@
 - 2026-12-13: Armaan's recheck of `cb255cc` matched the content hash and wind-group counts; he approved PR #3 and I merged it to `main`. Reviewed his PR #4 (flights cleaning): 113 tests pass and the full run on my data matches his counts (18,809,410 / 11,951,549). No code issues; asked for the `main` merge, a PR title and description, and his timeline update.
 - 2026-12-13: checked Armaan's `main` merge in PR #4 (both sides kept, code unchanged since review), approved and merged it. 158 tests pass on `main` (`6d817a4`). Only the BTS spot-check is left before Step 1 closes.
 - 2026-12-13: transtats.bts.gov still down. Proposed D-018: close Step 1 now and carry the BTS spot-check over, due before Step 3 starts.
+- 2026-12-13: D-018 approved by both (revision 1 lists the 5 flights and adds a hash recheck after any fix). Merged PR #7 (D-018) and PR #8 (shorter commit messages). Closed Step 1.
 
 ---
 
@@ -67,7 +70,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | Step | Target | Achintya | Armaan | Merged on |
 |---|---|---|---|---|
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
-| 1. Clean | Nov 19 – 23 | ✅ | 👀 | |
+| 1. Clean | Nov 19 – 23 | ✅ | 👀 | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
