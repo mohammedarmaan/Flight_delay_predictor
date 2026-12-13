@@ -275,3 +275,11 @@ def test_changing_future_reports_never_changes_past_hours():
     past = a["hour_end_utc"] < pd.Timestamp(cut, tz="UTC")
     pd.testing.assert_frame_equal(a[past], b[past])
     assert not a[~past].equals(b[~past])
+
+
+def test_content_hash_is_deterministic_and_value_sensitive():
+    h = _hourly(ROUTINE + [{"utc": "2024-03-01 10:54"}], "2024-03-01 00:00", "2024-03-01 23:00")
+    assert C.content_hash(h) == C.content_hash(h.copy())
+    changed = h.copy()
+    changed.loc[5, "temp_c"] = 11.0
+    assert C.content_hash(changed) != C.content_hash(h)

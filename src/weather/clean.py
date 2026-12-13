@@ -9,6 +9,7 @@ Run from the repo root:  python -m src.weather.clean
 Leakage guard (CLAUDE.md rule 5): the row for ``hour_end_utc`` is built only from
 reports with ``obs_time_utc <= hour_end_utc``.
 """
+import hashlib
 import logging
 import os
 import re
@@ -354,6 +355,13 @@ def build(weather_dir: str = WEATHER_DIR) -> Tuple[pd.DataFrame, pd.DataFrame]:
         stats["hours_filled"] = int(hourly["wx_filled"].sum())
         stats["hours_missing"] = int(hourly["wx_missing"].sum())
         stats["hours_precip_nan"] = int(hourly["precip_mm"].isna().sum())
+        # Revision 4 diagnostics: hours where the latest wind report has no gust (or is calm or
+        # variable) although an older report in the lookback had one, so rule 3 alone would fill it.
+        grid = hourly[["hour_end_utc"]]
+        for col, key in (("wind_gust_ms", "wind_gust_from_older_blocked"),
+                         ("wind_dir_deg", "wind_dir_from_older_blocked")):
+            older = _latest(grid, reports, col, LOOKBACK)
+            stats[key] = int((older.notna() & hourly[col].isna()).sum())
         frames.append(hourly)
         rows.append(stats)
         log.info("%s: %s raw in window, %s reports, %s hours (%s filled, %s missing), routine minute :%02d",
@@ -363,6 +371,12 @@ def build(weather_dir: str = WEATHER_DIR) -> Tuple[pd.DataFrame, pd.DataFrame]:
                                                            ignore_index=True)
     stats = pd.DataFrame(rows).fillna(0)
     return out, stats
+
+
+def content_hash(df: pd.DataFrame) -> str:
+    """SHA-256 over every value, row by row (not the parquet bytes, which can vary with library versions)."""
+    row_hashes = pd.util.hash_pandas_object(df, index=False).to_numpy()
+    return hashlib.sha256(row_hashes.tobytes()).hexdigest()
 
 
 def _setup_logging() -> str:
@@ -401,6 +415,9 @@ def main() -> int:
     coverage = (1 - stats["hours_missing"] / stats["hours"]).mul(100).round(2)
     log.info("coverage (%% of hours not missing): min %.2f (%s), median %.2f",
              coverage.min(), stats.loc[coverage.idxmin(), "airport"], coverage.median())
+    log.info("wind group (revision 4): %s gust and %s direction hours not filled from older reports",
+             int(totals["wind_gust_from_older_blocked"]), int(totals["wind_dir_from_older_blocked"]))
+    log.info("content hash (compare across machines): %s", content_hash(hourly))
 
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     hourly.to_parquet(OUT_PATH, index=False)
