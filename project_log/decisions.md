@@ -256,4 +256,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (1) Join on raw reports instead of hourly rows: fresher weather for ~17% of flights, but a second weather table and a new decision on D-015.
   - (3) Leave destination weather out: simpler, but loses weather at the 55.66% of destinations we cover.
   - (5) Keep degrees: fine for LightGBM, misleading for logistic regression.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-13) [ ] Armaan
