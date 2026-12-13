@@ -166,3 +166,49 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - **Proposal.** Treat wind as one group. `wind_speed_ms`, `wind_gust_ms` and `wind_dir_deg` all come from the latest report with a non-null wind speed in the 3h lookback, including its NaNs. Every other variable keeps rule 3 unchanged. Wind speed itself is unchanged, since it is already the latest non-null value.
   - Leakage is unaffected: the group still uses only reports with `obs_time_utc ≤ hour_end_utc`.
 - **Revision 4 approved by:** [x] Achintya (2026-12-12) [x] Armaan (2026-12-12; counts checked on the frozen copy: 79,519 gust and 73,517 direction hours, matching up to hour-grid detail)
+
+### D-016: Flights cleaning rules (`src/flights/clean.py` → `flights_all`, `flights_clean`)
+- **Status:** APPROVED (2026-12-12, revision 1)
+- **Evidence (2026-12-11, Armaan):** profiled all 18,809,412 raw BTS rows on Armaan's machine.
+- **Revision 1 (2026-12-11), after Achintya's review:**
+  - Rule 3: fixed the date-line bug Achintya found (974 GUM→HNL arrivals a day late). Achintya's suggested fix ("closest of D−1, D, D+1 to departure + `CRSElapsedTime`") was tested on all rows. It also moves 138 other flights, 78 of them to arrive before they depart, because of bad `CRSElapsedTime` values, so a narrower version is used. Also fixed two bugs found while testing: rolling by 24h of UTC instead of one local calendar day (wrong by 1h on clock-change nights), and the fall-back hour, which occurs twice.
+  - Rule 1: `src/utils/airports.py` also gives every airport's timezone, so flights and weather use one source.
+  - Rule 2: added a test that previous-leg linking works across PBI/DJT.
+- **Proposal:**
+  1. **Fixed top-30 list and one timezone source.** A new shared module, `src/utils/airports.py`, holds `TOP30` (the 30 origins, written out, not recomputed on each run) and `airport_tz(code)` (IANA timezone for any airport, from `airportsdata`, with the PBI/DJT handling of rule 2). Both `src/flights/` and `src/weather/` take timezones from it. They are the 30 busiest origins over Jan 2024 – Aug 2026, and the same 30 as over the training period alone, so choosing them uses no test-period information. They are also exactly the 30 weather stations. #30 is DAL (190,989 flights), well clear of #31, STL (171,402).
+  2. **Airport code DJT → PBI.** West Palm Beach changed its code from PBI to DJT in August 2026 (4,142 rows, all 2026-08-01 to 08-31; no PBI rows that month). All DJT values in `origin`/`dest` are mapped back to PBI. Otherwise:
+     - `dest = DJT` appears only in the test set (a category never seen in training), and
+     - previous-leg linking (D-012) breaks for aircraft that arrive as PBI and leave as DJT.
+     PBI's timezone is America/New_York. The other 364 airports get their IANA timezone from `airportsdata`. Any airport without one fails the run.
+     - **Test:** a synthetic aircraft that arrives at PBI on 2026-07-31 and departs as DJT on 2026-08-01 must link as previous leg (D-012).
+  3. **Scheduled times (D-011, made precise).** All "add a day" steps change the **local calendar date** and then convert to UTC. Adding 24h of UTC time is wrong by 1h when the clocks change overnight. On 2025-11-02 that put two SEA departures' arrivals before their departures.
+     - `sched_dep_utc` = `FlightDate` + `CRSDepTime` in the origin's zone (`2400` → 00:00 on the next day).
+     - `sched_arr_utc`: start from `FlightDate` + `CRSArrTime` in the destination's zone. If that is not after `sched_dep_utc`, move to the next local day. This moves 613,048 arrivals, comparing UTC times (628,590 is the number of rows whose local arrival clock time is earlier than the departure clock time, which is not the same thing). `clean.py` logs the actual count.
+     - **Date line:** then, if the previous local day is still after `sched_dep_utc` and is closer to `sched_dep_utc` + `CRSElapsedTime`, use it instead. This changes exactly the 974 GUM→HNL flights, which land at HNL on the local day before they left Guam. The rule only moves an arrival one day *earlier*, and only when a valid `CRSElapsedTime` agrees, so bad durations can't push arrivals later. Achintya's three-candidate version would have moved 138 other flights on such values, 78 of them to before departure.
+     - **Clock-change hours.** A local time in the fall-back hour occurs twice (10 departures, 61 arrivals). A departure takes the first occurrence (daylight time). An arrival takes whichever occurrence is closer to `sched_dep_utc` + `CRSElapsedTime`, or the first if there is no valid duration. A local time in the spring-forward gap doesn't exist, so it moves forward to the first valid time. Both counts are logged.
+     - Checks: `sched_arr_utc > sched_dep_utc` for every row (a failure stops the run), and `cutoff_ts` = `sched_dep_utc` − 2h.
+     - `crs_elapsed_min` = BTS `CRSElapsedTime`, but set to NaN when it is ≤ 0 or > 900 min (22 rows; values of −160 to 1,510 min; almost all cancelled or diverted). The count is logged.
+     - Rows where `sched_arr_utc − sched_dep_utc` differs from `CRSElapsedTime` by more than 60 min are counted and logged, not dropped. About 270 rows after the fixes above, down from 1,247 before.
+  4. **Actual times (never-feature columns).** `dep_actual_utc` = `sched_dep_utc` + `DepDelay` minutes, and `arr_actual_utc` = `sched_arr_utc` + `ArrDelay` minutes. Null when the delay is null (cancelled, and diverted arrivals).
+     - Why not roll clock times forward like the scheduled ones: 117,040 flights left on the local day after their scheduled date, 219 left before midnight of the previous day (early departures), and 1,718 were delayed by 24h or more. A clock time alone can't place those on the right day. The delay columns carry the day: `DepTime` matches `CRSDepTime` + `DepDelay` (mod 24h) in 99.999% of rows, and `ArrTime` matches `CRSArrTime` + `ArrDelay` in 99.998% (289 rows off; logged).
+     - **Clarifies D-012:** D-012 forbids reading `DepDelay`/`ArrDelay` as previous-leg features. Here they are used only to place the actual timestamps on the right day. Previous-leg status and known delay are still computed from these timestamps, gated by `cutoff_ts`, exactly as D-012 says.
+  5. **Rows dropped, each logged.**
+     - `flights_all`: exact primary-key duplicates. Keep the first after sorting by key, then `dest` (1 row: F9 3237 JFK 2026-01-04, as agreed under D-014). Expected: 18,809,411 rows.
+     - `flights_clean`: top-30 origins only. Then drop cancelled and diverted flights (D-004), then rows with null `ArrDel15` (1 row: YX 5859 JFK→MVY 2025-09-06, departed but no arrival recorded). Expected: 12,185,464 top-30 flights → 11,951,551 after cancelled/diverted → **11,951,550** rows.
+  6. **Scheduled-traffic counts (for Step 2).** `origin_sched_deps_hour` and `origin_sched_arrs_hour` are counted from `flights_all`, including cancelled and diverted flights, by scheduled local hour at the origin. Schedules are known in advance, but whether a flight is cancelled often isn't known at the cutoff, so leaving cancelled flights out would leak.
+- **Approved by:** [x] Achintya (2026-12-12, revision 1; checked that the date-line rule moves exactly the 974 GUM→HNL flights) [x] Armaan (2026-12-12, revision 1)
+
+### D-017: A flight with no flight number
+- **Status:** APPROVED (2026-12-13), option (a)
+- **Found on the first full run of `src/flights/clean.py`** (it stopped at schema validation, so nothing was written). One raw row has a null `Flight_Number_Reporting_Airline`: F9, MIA→ATL, 2024-08-25, CRS 06:00, tail N343FR, not cancelled or diverted, arrived 5 min early (`ArrDel15` = 0). `flight_number` is part of the primary key and non-nullable (D-014), so the row can't be stored as is.
+- **Options:**
+  - **(a) Drop it from both files and log it (proposed).** One row out of 18.8M. The only knock-on effect: N343FR's next departure from ATL that day can't link to it, so it gets `no_prev_leg` (D-012) instead of `arrived_on_time`.
+  - (b) Keep it in `flights_all` with a placeholder flight number (e.g. 0) so the previous-leg chain stays intact, and drop it from `flights_clean`. This adds a fake key value to a handoff file for one row.
+- **Expected counts under (a):** `flights_all` 18,809,410 rows (D-016 said 18,809,411), and `flights_clean` 11,951,549 (D-016 said 11,951,550).
+- **First-run counts, for the record.** D-016's estimates came from quick profiling. The run logs the exact numbers:
+  - fall-back hour: 10 departures and **20** arrivals (D-016 said 61; that counted arrival clock times before the next-day roll, not the final arrival times);
+  - spring-forward gap: 0 departures, 8 arrivals;
+  - scheduled duration off from `CRSElapsedTime` by > 60 min: 266 (D-016: about 270);
+  - `DepTime` inconsistent with `CRSDepTime` + `DepDelay`: 100; `ArrTime`: 289;
+  - everything else matches D-016 exactly: 4,142 DJT→PBI, 613,048 next-day arrivals, 974 date-line arrivals, 22 invalid `CRSElapsedTime`, 1 key duplicate.
+- **Approved by:** [x] Achintya (2026-12-13, option (a)) [x] Armaan (2026-12-13, option (a))

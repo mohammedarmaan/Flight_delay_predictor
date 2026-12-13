@@ -9,6 +9,7 @@ Live status ("who is doing what") lives in `timeline.md`. This file keeps the pe
 - 2026-12-11 | Achintya | src/weather/manifest.py --write, src/utils/raw_summary.py | 90 weather files, 1,136,201 rows -> 1,047,026 in window | D-015 rule 7: frozen copy swapped in (old copy kept locally in data/weather_old_achintya/), manifest written and matches Armaan's SHA-256 list, raw_summary: N, M, K all match
 - 2026-12-12 | Achintya | src/weather/clean.py | 1,047,026 raw in window -> 820,578 METAR -> 820,517 reports (61 duplicates) -> 701,550 hourly rows (30 x 23,385) | first full run (D-015 rev 3). 1,967 filled and 1,715 missing hours; coverage min 96.91% (FLL), median 99.93%. Output will be regenerated if D-015 revision 4 (wind group) is approved
 - 2026-12-12 | Achintya | src/weather/clean.py | 1,047,026 raw in window -> 820,517 reports -> 701,550 hourly rows | final run with D-015 revision 4 (wind group). Same counts and coverage as the first run; only gust and direction changed. Log: logs/weather_clean_20261212-1529.log. Step 1 weather done-criteria met
+- 2026-12-13 | Armaan | src/flights/clean.py | 18,809,412 raw -> flights_all 18,809,410 -> flights_clean 11,951,549 | dropped 1 row with no flight number (D-017) and 1 key duplicate; flights_clean drops 233,912 cancelled/diverted and 1 null ArrDel15 (12,185,462 top-30 rows in). Log: logs/flights_clean_20261213-1459.log
 
 ## Requests for the other owner
 <!-- YYYY-MM-DD | from -> to | file | what's needed | status -->

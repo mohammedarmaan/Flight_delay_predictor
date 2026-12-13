@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-13 by Achintya
+**Last updated:** 2026-12-13 by Armaan
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -43,16 +43,18 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 1. Upload my `data/weather/` (90 files, the frozen copy under D-015 rule 7) to the team Drive. Then start flights cleaning (`src/flights/clean.py` → `flights_all.parquet`, `flights_clean.parquet` with `cutoff_ts`) on `s1-flights-clean`, beginning with the Step 1 flights decisions (key-collision drop, null-`ArrDel15` row, scheduled-traffic count source).
-**Next:** finish flights cleaning and open the Step 1 PR.
-**Waiting on:** nothing
-**Achintya is waiting on me for:** the frozen `data/weather/` on Drive, then `cutoff_ts` in `flights_clean` (for Step 2)
+**Now:** Step 1 flights cleaning is in review: PR #4 (`s1-flights-clean` → `main`). `flights_all` 18,809,410 and `flights_clean` 11,951,549 validate; Achintya reproduced both (same counts and content hashes). 113 tests pass. D-016 and D-017 approved.
+**Next:** the 5-flight BTS spot-check (transtats.bts.gov unreachable on 2026-12-13), then Step 2 flight features once Step 1 closes.
+**Waiting on:** Achintya to approve PR #4; transtats.bts.gov to come back for the spot-check
+**Achintya is waiting on me for:** the BTS spot-check commit on PR #4 (Step 1 can't close without it). `cutoff_ts` is in `flights_clean`.
 
 **Log**
 - 2026-12-10: reran the downloads (set YEARS = [2024, 2025, 2026], removed the extra Sep 2026 file). Raw counts match (18,809,412 / 12,185,464 / 1,100,569). `pytest`: 65 passed. Reviewed D-014 against the raw data and logged four review items.
 - 2026-12-10: checked Achintya's D-014 fixes in PR #1 (all four resolved). Merged `origin/s0-setup` into `s0-repro` and resolved conflicts in `test_log.md` and `timeline.md`. `pytest`: 72 passed.
 - 2026-12-10: approved D-014 (ticked my box in `decisions.md`).
 - 2026-12-11: reviewed D-015 (weather cleaning). Raised precipitation double-counting and the missing download cap, both fixed in revision 1. The weather copies differed by 4,055 rows (all 2025, NOAA additions), so revision 2 freezes my Dec 10 copy, with K = 1,047,026. Approved revision 2.
+- 2026-12-12: approved D-015 revisions 3 and 4 (wind-group counts checked: 79,519 / 73,517). Proposed D-016 (flights cleaning); revision 1 approved by both. Wrote `src/flights/clean.py` and `src/utils/airports.py` with tests (112 passed). The first full run stopped on one row with no flight number, so I proposed D-017.
+- 2026-12-13: D-017 approved by both (option a: drop the row). Full run: `flights_all` 18,809,410, `flights_clean` 11,951,549. 113 tests pass. Reran Achintya's weather `clean.py` on my data: all counts, wind-group counts and content hash match. Approved PR #3 and PR #5, opened PR #4, merged `main` into `s1-flights-clean`. BTS spot-check pending (site down).
 
 ---
 
@@ -63,7 +65,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | Step | Target | Achintya | Armaan | Merged on |
 |---|---|---|---|---|
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
-| 1. Clean | Nov 19 – 23 | ✅ | 🔄 | |
+| 1. Clean | Nov 19 – 23 | ✅ | 👀 | |
 | 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
