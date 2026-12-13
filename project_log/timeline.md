@@ -36,7 +36,7 @@
 - 2026-12-11: D-015 revision 2 approved by both. Swapped in the frozen copy (all 90 SHA-256 match), committed `scripts/weather_manifest.csv`, capped `download_weather.py`, raw_summary checks the manifest (K = 1,047,026, match). 77 tests pass. Reviewed D-016 (top 30 and DJT verified; GUM→HNL date-line bug in rule 3). Proposed D-015 revision 3: intensity is only marked in the first present-weather part.
 - 2026-12-12: D-015 revision 3 approved by both; approved D-016 revision 1 (date-line rule checked: exactly 974 GUM→HNL). Wrote and ran `src/weather/clean.py`: 701,550 rows, K reconciles, coverage min 96.91% (FLL), IAH and DCA snowstorms look right. 114 tests pass, including two leakage tests. The first run showed rules 3 and 5 conflict for gust and wind direction (about 80k hours), so I proposed revision 4.
 - 2026-12-12: D-015 revision 4 approved by both. Applied the wind group and reran: only gust and direction changed (79,539 and 73,523 hours, as proposed). 116 tests pass. Weather cleaning moved to review.
-- 2026-12-13: Armaan reran clean.py and all five counts match. Added the wind-group counts and a content hash to the log so both machines can compare the whole output. 117 tests pass. Reviewing D-017.
+- 2026-12-13: Armaan reran clean.py and all five counts match. Added the wind-group counts and a content hash to the log so both machines can compare the whole output. 117 tests pass. Reviewed and approved D-017 (option a: drop the one flight with no flight number; Armaan ticks my box on his branch).
 
 ---
 
