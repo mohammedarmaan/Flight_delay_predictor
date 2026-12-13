@@ -12,6 +12,8 @@
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | On `s0-setup` after merging PR #2. Final check before closing Step 0 |
 | 2026-12-12 | Armaan | 1 | `python -m pytest -q` | 72 passed, 1 skipped | Added tests/test_flights_clean.py (17 tests for D-003, D-004, D-011, D-012, D-014 rules), drafted ahead of src/flights/clean.py; the module is skipped until clean.py exists. Python 3.9.6 |
 | 2026-12-12 | Armaan | 1 | `python -m pytest -q -W error::FutureWarning` | 112 passed | src/flights/clean.py and src/utils/airports.py written (D-016). tests/test_flights_clean.py now runs: 17 earlier tests plus 15 D-016 tests (17 cases); new tests/test_airports.py (6). Python 3.9.6 |
+| 2026-12-13 | Armaan | 1 | `python -m pytest -q` and `python -m src.weather.clean` on `origin/s1-weather-clean` @ 3206bf0 (run from a scratch copy, Armaan's data) | 116 passed; match | Cross-machine check of D-015 rev 4: manifest match; K = 1,047,026; 820,578 METAR; 61 duplicates; 820,517 reports; 1,967 filled and 1,715 missing hours; 701,550 rows; coverage min 96.91% (FLL). All equal to Achintya's run. Python 3.9.6 |
+| 2026-12-13 | Armaan | 1 | `python -m pytest -q` and `python -m src.flights.clean` on s1-flights-clean (D-017 added) | 113 passed; run OK | New test: row with no flight number dropped from both files. Full run: flights_all 18,809,410, flights_clean 11,951,549 (both as D-017 expected); 1 no-flight-number row dropped (F9 MIA->ATL 2024-08-25), 1 key duplicate, 1 null ArrDel15. Python 3.9.6 |
 
 ## Reproducibility targets (from the proposal)
 

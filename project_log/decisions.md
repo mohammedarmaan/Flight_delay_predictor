@@ -137,7 +137,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-12, revision 1; checked that the date-line rule moves exactly the 974 GUM→HNL flights) [x] Armaan (2026-12-12, revision 1)
 
 ### D-017: A flight with no flight number
-- **Status:** PROPOSED (2026-12-12, Armaan)
+- **Status:** APPROVED (2026-12-13), option (a)
 - **Found on the first full run of `src/flights/clean.py`** (it stopped at schema validation, so nothing was written). One raw row has a null `Flight_Number_Reporting_Airline`: F9, MIA→ATL, 2024-08-25, CRS 06:00, tail N343FR, not cancelled or diverted, arrived 5 min early (`ArrDel15` = 0). `flight_number` is part of the primary key and non-nullable (D-014), so the row can't be stored as is.
 - **Options:**
   - **(a) Drop it from both files and log it (proposed).** One row out of 18.8M. The only knock-on effect: N343FR's next departure from ATL that day can't link to it, so it gets `no_prev_leg` (D-012) instead of `arrived_on_time`.
@@ -149,4 +149,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - scheduled duration off from `CRSElapsedTime` by > 60 min: 266 (D-016: about 270);
   - `DepTime` inconsistent with `CRSDepTime` + `DepDelay`: 100; `ArrTime`: 289;
   - everything else matches D-016 exactly: 4,142 DJT→PBI, 613,048 next-day arrivals, 974 date-line arrivals, 22 invalid `CRSElapsedTime`, 1 key duplicate.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-13, option (a)) [x] Armaan (2026-12-13, option (a))
