@@ -214,7 +214,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-13, option (a)) [x] Armaan (2026-12-13, option (a))
 
 ### D-018: Close Step 1 with the BTS spot-check deferred
-- **Status:** PROPOSED (2026-12-13, Achintya)
+- **Status:** APPROVED (2026-12-13, revision 1)
 - **Revision 1 (2026-12-13), after Armaan's review:** lists the 5 flights; point 3 adds a cross-machine content-hash check after any fix.
 - **Situation:** everything in Step 1 is merged to `main` (PRs #3 to #6) and 158 tests pass. The one done-criterion left is Armaan's 5-flight spot-check against transtats.bts.gov (`plan.md`, Step 1). The site refused connections on 2026-12-13 from both our networks, and it's not known when it will be back.
 - **What the spot-check guards against:** a systematic error in turning BTS local times into UTC (wrong day, wrong zone, a clock-change slip) that both our machines would reproduce identically. Our existing checks can't catch that: the two runs match exactly (same counts and content hashes), every `cutoff_ts` is `sched_dep_utc` − 2h, every scheduled arrival is after its departure, and the time rules have unit tests (D-016).
@@ -230,4 +230,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   3. **If a flight doesn't match:** it's treated as a Step 1 bug. Fix `src/flights/clean.py` (a new decision if a rule changes), rerun it, and rebuild every Step 2 output that reads `flights_all` or `flights_clean`. Both of us then rerun `clean.py` and compare the `flights_all` and `flights_clean` content hashes again before the fix is merged. All scripts are deterministic, so this is a rerun, not lost work.
   4. When closing Step 1, also fix the exit gate's weather count: 1,047,026 (D-015), not 1,100,569.
 - **Alternative:** keep Step 1 open and wait for the site. Step 2 can't start until then.
-- **Approved by:** [x] Achintya (2026-12-13, revision 1) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-13, revision 1) [x] Armaan (2026-12-13, revision 1)
