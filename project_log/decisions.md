@@ -230,4 +230,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   3. **If a flight doesn't match:** it's treated as a Step 1 bug. Fix `src/flights/clean.py` (a new decision if a rule changes), rerun it, and rebuild every Step 2 output that reads `flights_all` or `flights_clean`. Both of us then rerun `clean.py` and compare the `flights_all` and `flights_clean` content hashes again before the fix is merged. All scripts are deterministic, so this is a rerun, not lost work.
   4. When closing Step 1, also fix the exit gate's weather count: 1,047,026 (D-015), not 1,100,569.
 - **Alternative:** keep Step 1 open and wait for the site. Step 2 can't start until then.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-13, revision 1) [ ] Armaan
