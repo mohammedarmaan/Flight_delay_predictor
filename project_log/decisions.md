@@ -106,7 +106,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - `pytest`: 72 passed.
 
 ### D-016: Flights cleaning rules (`src/flights/clean.py` → `flights_all`, `flights_clean`)
-- **Status:** PROPOSED (revision 1, 2026-12-11, Armaan)
+- **Status:** APPROVED (2026-12-12, revision 1)
 - **Evidence (2026-12-11, Armaan):** profiled all 18,809,412 raw BTS rows on Armaan's machine.
 - **Revision 1 (2026-12-11), after Achintya's review:**
   - Rule 3: fixed the date-line bug Achintya found (974 GUM→HNL arrivals a day late). Achintya's suggested fix ("closest of D−1, D, D+1 to departure + `CRSElapsedTime`") was tested on all rows. It also moves 138 other flights, 78 of them to arrive before they depart, because of bad `CRSElapsedTime` values, so a narrower version is used. Also fixed two bugs found while testing: rolling by 24h of UTC instead of one local calendar day (wrong by 1h on clock-change nights), and the fall-back hour, which occurs twice.
@@ -121,7 +121,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - **Test:** a synthetic aircraft that arrives at PBI on 2026-07-31 and departs as DJT on 2026-08-01 must link as previous leg (D-012).
   3. **Scheduled times (D-011, made precise).** All "add a day" steps change the **local calendar date** and then convert to UTC. Adding 24h of UTC time is wrong by 1h when the clocks change overnight. On 2025-11-02 that put two SEA departures' arrivals before their departures.
      - `sched_dep_utc` = `FlightDate` + `CRSDepTime` in the origin's zone (`2400` → 00:00 on the next day).
-     - `sched_arr_utc`: start from `FlightDate` + `CRSArrTime` in the destination's zone. If that is not after `sched_dep_utc`, move to the next local day (628,590 rows cross midnight).
+     - `sched_arr_utc`: start from `FlightDate` + `CRSArrTime` in the destination's zone. If that is not after `sched_dep_utc`, move to the next local day. This moves 613,048 arrivals, comparing UTC times (628,590 is the number of rows whose local arrival clock time is earlier than the departure clock time, which is not the same thing). `clean.py` logs the actual count.
      - **Date line:** then, if the previous local day is still after `sched_dep_utc` and is closer to `sched_dep_utc` + `CRSElapsedTime`, use it instead. This changes exactly the 974 GUM→HNL flights, which land at HNL on the local day before they left Guam. The rule only moves an arrival one day *earlier*, and only when a valid `CRSElapsedTime` agrees, so bad durations can't push arrivals later. Achintya's three-candidate version would have moved 138 other flights on such values, 78 of them to before departure.
      - **Clock-change hours.** A local time in the fall-back hour occurs twice (10 departures, 61 arrivals). A departure takes the first occurrence (daylight time). An arrival takes whichever occurrence is closer to `sched_dep_utc` + `CRSElapsedTime`, or the first if there is no valid duration. A local time in the spring-forward gap doesn't exist, so it moves forward to the first valid time. Both counts are logged.
      - Checks: `sched_arr_utc > sched_dep_utc` for every row (a failure stops the run), and `cutoff_ts` = `sched_dep_utc` − 2h.
@@ -134,4 +134,19 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - `flights_all`: exact primary-key duplicates. Keep the first after sorting by key, then `dest` (1 row: F9 3237 JFK 2026-01-04, as agreed under D-014). Expected: 18,809,411 rows.
      - `flights_clean`: top-30 origins only. Then drop cancelled and diverted flights (D-004), then rows with null `ArrDel15` (1 row: YX 5859 JFK→MVY 2025-09-06, departed but no arrival recorded). Expected: 12,185,464 top-30 flights → 11,951,551 after cancelled/diverted → **11,951,550** rows.
   6. **Scheduled-traffic counts (for Step 2).** `origin_sched_deps_hour` and `origin_sched_arrs_hour` are counted from `flights_all`, including cancelled and diverted flights, by scheduled local hour at the origin. Schedules are known in advance, but whether a flight is cancelled often isn't known at the cutoff, so leaving cancelled flights out would leak.
+- **Approved by:** [x] Achintya (2026-12-12, revision 1; checked that the date-line rule moves exactly the 974 GUM→HNL flights) [x] Armaan (2026-12-12, revision 1)
+
+### D-017: A flight with no flight number
+- **Status:** PROPOSED (2026-12-12, Armaan)
+- **Found on the first full run of `src/flights/clean.py`** (it stopped at schema validation, so nothing was written). One raw row has a null `Flight_Number_Reporting_Airline`: F9, MIA→ATL, 2024-08-25, CRS 06:00, tail N343FR, not cancelled or diverted, arrived 5 min early (`ArrDel15` = 0). `flight_number` is part of the primary key and non-nullable (D-014), so the row can't be stored as is.
+- **Options:**
+  - **(a) Drop it from both files and log it (proposed).** One row out of 18.8M. The only knock-on effect: N343FR's next departure from ATL that day can't link to it, so it gets `no_prev_leg` (D-012) instead of `arrived_on_time`.
+  - (b) Keep it in `flights_all` with a placeholder flight number (e.g. 0) so the previous-leg chain stays intact, and drop it from `flights_clean`. This adds a fake key value to a handoff file for one row.
+- **Expected counts under (a):** `flights_all` 18,809,410 rows (D-016 said 18,809,411), and `flights_clean` 11,951,549 (D-016 said 11,951,550).
+- **First-run counts, for the record.** D-016's estimates came from quick profiling. The run logs the exact numbers:
+  - fall-back hour: 10 departures and **20** arrivals (D-016 said 61; that counted arrival clock times before the next-day roll, not the final arrival times);
+  - spring-forward gap: 0 departures, 8 arrivals;
+  - scheduled duration off from `CRSElapsedTime` by > 60 min: 266 (D-016: about 270);
+  - `DepTime` inconsistent with `CRSDepTime` + `DepDelay`: 100; `ArrTime`: 289;
+  - everything else matches D-016 exactly: 4,142 DJT→PBI, 613,048 next-day arrivals, 974 date-line arrivals, 22 invalid `CRSElapsedTime`, 1 key duplicate.
 - **Approved by:** [ ] Achintya [ ] Armaan

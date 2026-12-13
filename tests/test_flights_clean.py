@@ -8,8 +8,9 @@ They cover only rules that are already approved:
   D-012  flights_all keeps cancelled and diverted flights (previous-leg search space)
   D-014  output matches the schema; exact-key duplicates in flights_all are dropped,
          keeping the first after sorting by key then dest
-D-016-specific rules (date line, DJT -> PBI, DST edge cases, actual-time construction,
-TOP30 constant) get their tests once D-016 is approved.
+  D-016  DJT -> PBI, date line, clock-change hours, actual times from scheduled + delay,
+         invalid CRSElapsedTime, null-target drop, unknown airports fail
+The PBI/DJT previous-leg link test (D-016 rule 2) belongs with the previous-leg code (Step 2).
 
 Expected interface:
   build_flights_all(raw: DataFrame, tz_of: Mapping[str, str]) -> DataFrame  # FLIGHTS_ALL
@@ -19,9 +20,11 @@ Both return validated frames in schema column order and sort order.
 import pandas as pd
 import pytest
 
+NAN = float("nan")
+
 from src import schemas as S
 
-clean = pytest.importorskip("src.flights.clean", reason="src/flights/clean.py not written yet (waits on D-016)")
+from src.flights import clean
 
 TZ = {
     "ATL": "America/New_York",
@@ -31,6 +34,13 @@ TZ = {
     "CVG": "America/New_York",
     "LAS": "America/Los_Angeles",
     "MVY": "America/New_York",
+    "PBI": "America/New_York",
+    "GUM": "Pacific/Guam",
+    "HNL": "Pacific/Honolulu",
+    "SEA": "America/Los_Angeles",
+    "BLI": "America/Los_Angeles",
+    "LGA": "America/New_York",
+    "RIC": "America/New_York",
 }
 TOP = ["ATL", "JFK", "LAX", "ORD", "LAS"]
 
@@ -209,3 +219,123 @@ def test_same_input_gives_identical_output():
     a = clean.build_flights_all(_mixed(), TZ)
     b = clean.build_flights_all(_mixed().sample(frac=1, random_state=0), TZ)
     pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True))
+
+
+# --- D-016 rule 2: DJT -> PBI ------------------------------------------------
+
+def test_djt_is_mapped_to_pbi():
+    raw = _raw(_row(FlightDate="2026-08-03", Origin="JFK", Dest="DJT", CRSDepTime=900, CRSArrTime=1210),
+               _row(FlightDate="2026-08-03", Flight_Number_Reporting_Airline=101, Origin="DJT", Dest="JFK",
+                    CRSDepTime=1300, CRSArrTime=1600))
+    out = clean.build_flights_all(raw, TZ)
+    assert set(out["origin"]) | set(out["dest"]) == {"JFK", "PBI"}
+    assert (out.loc[out["dest"] == "PBI", "dest_tz"] == "America/New_York").all()
+
+
+def test_unknown_airport_fails():
+    with pytest.raises(KeyError):
+        clean.build_flights_all(_raw(_row(Dest="XXX")), TZ)
+
+
+# --- D-016 rule 3: date line ---------------------------------------------------
+
+def test_gum_to_hnl_lands_on_previous_local_day():
+    # UA 200, 2024-01-31: GUM 07:35 ChST (UTC+10) = 01-30 21:35 UTC; 435 min -> 01-31 04:50 UTC,
+    # which is 01-30 18:50 HST: the local day before departure.
+    r = _one(_row(FlightDate="2024-01-31", Reporting_Airline="UA", Flight_Number_Reporting_Airline=200,
+                  Origin="GUM", Dest="HNL", CRSDepTime=735, CRSArrTime=1850, CRSElapsedTime=435.0))
+    assert r["sched_dep_utc"] == _utc("2024-01-30 21:35")
+    assert r["sched_arr_utc"] == _utc("2024-01-31 04:50")
+
+
+def test_hnl_to_gum_still_rolls_forward():
+    # UA 201, 2024-01-31: HNL 15:05 HST = 02-01 01:05 UTC; GUM 18:55 ChST on 02-01 = 08:55 UTC (470 min).
+    r = _one(_row(FlightDate="2024-01-31", Reporting_Airline="UA", Flight_Number_Reporting_Airline=201,
+                  Origin="HNL", Dest="GUM", CRSDepTime=1505, CRSArrTime=1855, CRSElapsedTime=470.0))
+    assert r["sched_arr_utc"] == _utc("2024-02-01 08:55")
+
+
+def test_bad_elapsed_time_does_not_move_arrival():
+    # YX, 2024-02-23: LGA 20:50 -> RIC 22:24 (94 min) but CRSElapsedTime says 859.
+    r = _one(_row(FlightDate="2024-02-23", Reporting_Airline="YX", Origin="LGA", Dest="RIC",
+                  CRSDepTime=2050, CRSArrTime=2224, CRSElapsedTime=859.0))
+    assert r["sched_arr_utc"] - r["sched_dep_utc"] == pd.Timedelta(minutes=94)
+
+
+# --- D-016 rule 3: clock changes -------------------------------------------------
+
+def test_roll_adds_a_local_day_on_fall_back_night():
+    # OO 3460, 2025-11-02: SEA 23:10 PST = 11-03 07:10 UTC; BLI 00:06 PST on 11-03 = 08:06 UTC.
+    # Adding 24h of UTC instead would give 07:06, before departure.
+    r = _one(_row(FlightDate="2025-11-02", Reporting_Airline="OO", Origin="SEA", Dest="BLI",
+                  CRSDepTime=2310, CRSArrTime=6, CRSElapsedTime=56.0))
+    assert r["sched_dep_utc"] == _utc("2025-11-03 07:10")
+    assert r["sched_arr_utc"] == _utc("2025-11-03 08:06")
+
+
+def test_ambiguous_departure_takes_first_occurrence():
+    # ORD 01:30 on 2024-11-03 happens twice; the first is CDT (UTC-5) = 06:30 UTC.
+    r = _one(_row(FlightDate="2024-11-03", Origin="ORD", Dest="ATL", CRSDepTime=130, CRSArrTime=430,
+                  CRSElapsedTime=120.0))
+    assert r["sched_dep_utc"] == _utc("2024-11-03 06:30")
+
+
+def test_ambiguous_arrival_takes_occurrence_closest_to_duration():
+    # LAX 22:00 PDT on 11-02 = 11-03 05:00 UTC; + 150 min = 07:30 UTC.
+    # ORD 01:30 on 11-03 is 06:30 UTC (CDT) or 07:30 UTC (CST): the second matches.
+    r = _one(_row(FlightDate="2024-11-02", Origin="LAX", Dest="ORD", CRSDepTime=2200, CRSArrTime=130,
+                  CRSElapsedTime=150.0))
+    assert r["sched_arr_utc"] == _utc("2024-11-03 07:30")
+
+
+def test_nonexistent_spring_forward_time_moves_forward():
+    # ATL 02:30 on 2024-03-10 doesn't exist; it becomes 03:00 EDT = 07:00 UTC.
+    r = _one(_row(FlightDate="2024-03-10", CRSDepTime=230, CRSArrTime=400, CRSElapsedTime=150.0))
+    assert r["sched_dep_utc"] == _utc("2024-03-10 07:00")
+
+
+# --- D-016 rule 3: crs_elapsed_min ------------------------------------------------
+
+@pytest.mark.parametrize("bad", [-60.0, 0.0, 901.0])
+def test_invalid_elapsed_time_becomes_nan(bad):
+    r = _one(_row(CRSElapsedTime=bad))
+    assert pd.isna(r["crs_elapsed_min"])
+
+
+# --- D-016 rule 4: actual times -----------------------------------------------------
+
+def test_actual_times_are_scheduled_plus_delay():
+    r = _one(_row(DepDelay=25.0, ArrDelay=30.0, ArrDel15=1.0, DepTime=825.0, ArrTime=930.0))
+    assert r["dep_actual_utc"] == r["sched_dep_utc"] + pd.Timedelta(minutes=25)
+    assert r["arr_actual_utc"] == r["sched_arr_utc"] + pd.Timedelta(minutes=30)
+
+
+def test_departure_after_midnight_lands_on_next_day():
+    # ATL 23:00 EST, 2h late: leaves 01:00 the next local day. The clock time alone (100) can't tell.
+    r = _one(_row(FlightDate="2024-01-15", CRSDepTime=2300, CRSArrTime=2350, CRSElapsedTime=110.0,
+                  DepTime=100.0, DepDelay=120.0, ArrTime=150.0, ArrDelay=120.0, ArrDel15=1.0))
+    assert r["dep_actual_utc"] == _utc("2024-01-16 06:00")
+
+
+def test_early_departure_before_midnight_stays_on_previous_day():
+    # ATL 00:10 EST on 01-15, left 20 min early: 23:50 on 01-14.
+    r = _one(_row(FlightDate="2024-01-15", CRSDepTime=10, CRSArrTime=110, CRSElapsedTime=120.0,
+                  DepTime=2350.0, DepDelay=-20.0, ArrTime=50.0, ArrDelay=-20.0))
+    assert r["dep_actual_utc"] == _utc("2024-01-15 04:50")
+
+
+def test_cancelled_flight_has_no_actual_times():
+    r = _one(_row(Cancelled=1.0, DepTime=NAN, ArrTime=NAN, DepDelay=NAN, ArrDelay=NAN, ArrDel15=NAN))
+    assert pd.isna(r["dep_actual_utc"]) and pd.isna(r["arr_actual_utc"])
+
+
+# --- D-016 rule 5: null target ----------------------------------------------------------
+
+def test_null_arrdel15_kept_in_all_dropped_from_clean():
+    # Like YX 5859 JFK -> MVY 2025-09-06: departed, no arrival recorded, not cancelled or diverted.
+    raw = _raw(_row(Flight_Number_Reporting_Airline=1),
+               _row(Flight_Number_Reporting_Airline=2, ArrTime=NAN, ArrDelay=NAN, ArrDel15=NAN))
+    fa = clean.build_flights_all(raw, TZ)
+    assert len(fa) == 2
+    fc = clean.build_flights_clean(fa, TOP)
+    assert list(fc["flight_number"]) == [1]
