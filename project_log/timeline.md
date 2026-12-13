@@ -20,7 +20,7 @@
 
 **Now:** Step 1 weather (PR #3) and flights (PR #4) are both merged to `main` (2026-12-13). 158 tests pass on `main`.
 **Next:** Step 2. Weather and holiday features (`src/weather/features.py`), once Step 1 closes.
-**Waiting on:** Armaan's 5-flight BTS spot-check (separate PR, transtats.bts.gov down on 2026-12-13). Then I close Step 1.
+**Waiting on:** Armaan's review of D-018 (close Step 1 now, BTS spot-check deferred until before Step 3; transtats.bts.gov down on 2026-12-13). Otherwise, his spot-check PR. Then I close Step 1.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -39,6 +39,7 @@
 - 2026-12-13: Armaan reran clean.py and all five counts match. Added the wind-group counts and a content hash to the log so both machines can compare the whole output. 117 tests pass. Reviewed and approved D-017 (option a: drop the one flight with no flight number; Armaan ticks my box on his branch).
 - 2026-12-13: Armaan's recheck of `cb255cc` matched the content hash and wind-group counts; he approved PR #3 and I merged it to `main`. Reviewed his PR #4 (flights cleaning): 113 tests pass and the full run on my data matches his counts (18,809,410 / 11,951,549). No code issues; asked for the `main` merge, a PR title and description, and his timeline update.
 - 2026-12-13: checked Armaan's `main` merge in PR #4 (both sides kept, code unchanged since review), approved and merged it. 158 tests pass on `main` (`6d817a4`). Only the BTS spot-check is left before Step 1 closes.
+- 2026-12-13: transtats.bts.gov still down. Proposed D-018: close Step 1 now and carry the BTS spot-check over, due before Step 3 starts.
 
 ---
 
