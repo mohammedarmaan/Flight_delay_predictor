@@ -339,3 +339,19 @@ def test_null_arrdel15_kept_in_all_dropped_from_clean():
     assert len(fa) == 2
     fc = clean.build_flights_clean(fa, TOP)
     assert list(fc["flight_number"]) == [1]
+
+
+# --- D-017: no flight number ---------------------------------------------------
+
+def test_row_without_flight_number_is_dropped_from_both_files():
+    raw = _raw(
+        _row(Flight_Number_Reporting_Airline=float("nan"), Reporting_Airline="F9",
+             Origin="MIA", Dest="ATL", CRSDepTime=600, CRSArrTime=815),
+        _row(),
+    )
+    fa = clean.build_flights_all(raw, TZ)
+    assert len(fa) == 1
+    assert fa.iloc[0]["flight_number"] == 100
+    fc = clean.build_flights_clean(fa)
+    assert len(fc) == 1
+    assert fc["flight_number"].notna().all()

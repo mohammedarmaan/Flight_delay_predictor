@@ -90,6 +90,14 @@ def build_flights_all(raw: pd.DataFrame, tz_of: Mapping[str, str]) -> pd.DataFra
     df = raw.reset_index(drop=True)
     n_raw = len(df)
 
+    # D-017: a row with no flight number can't be keyed (flight_number is in the primary key).
+    no_fn = df["Flight_Number_Reporting_Airline"].isna()
+    for _, r in df[no_fn].iterrows():
+        log.info("  dropped (no flight number, D-017): %s %s %s->%s CRSDep %s tail %s",
+                 r["FlightDate"], r["Reporting_Airline"], r["Origin"], r["Dest"],
+                 r["CRSDepTime"], r["Tail_Number"])
+    df = df[~no_fn].reset_index(drop=True)
+
     # D-016 rule 2: one code per airport (DJT -> PBI).
     origin = df["Origin"].map(canonical_code)
     dest = df["Dest"].map(canonical_code)
@@ -196,6 +204,7 @@ def build_flights_all(raw: pd.DataFrame, tz_of: Mapping[str, str]) -> pd.DataFra
     out = out[S.FLIGHTS_ALL.names]
 
     log.info("flights_all: %d raw rows -> %d rows", n_raw, len(out))
+    log.info("  rows with no flight number dropped (D-017): %d", int(no_fn.sum()))
     log.info("  airport codes remapped (DJT -> PBI): %d", n_alias)
     log.info("  scheduled arrivals moved to the next local day: %d", int(roll.sum()))
     log.info("  scheduled arrivals moved one day earlier (date line): %d", n_dateline)
