@@ -18,10 +18,10 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 1 weather cleaning is in review: PR from `s1-weather-clean` to `main`. `weather_hourly` validates (701,550 rows), K reconciles, coverage min 96.91% (FLL), snowstorm check passes, 116 tests pass. D-015 approved through revision 4.
-**Next:** Step 2. Weather and holiday features (`src/weather/features.py`).
-**Waiting on:** Armaan to compare the logged content hash and approve PR #3 (his rerun matched all five counts on 2026-12-13) (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
-**Armaan is waiting on me for:** nothing (D-016 revision 1 approved 2026-12-12; he ticks my box on his branch)
+**Now:** Step 1 weather cleaning is merged (PR #3, 2026-12-13). Reviewed Armaan's flights PR #4: reproduced on my machine, no code issues.
+**Next:** Step 2. Weather and holiday features (`src/weather/features.py`), once Step 1 closes.
+**Waiting on:** Armaan to update PR #4 (merge `main`, title and description, his timeline section) and add the 5-flight BTS spot-check. Then Step 1 closes.
+**Armaan is waiting on me for:** approving PR #4 once it's updated
 
 **Log**
 - 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
@@ -37,6 +37,7 @@
 - 2026-12-12: D-015 revision 3 approved by both; approved D-016 revision 1 (date-line rule checked: exactly 974 GUM→HNL). Wrote and ran `src/weather/clean.py`: 701,550 rows, K reconciles, coverage min 96.91% (FLL), IAH and DCA snowstorms look right. 114 tests pass, including two leakage tests. The first run showed rules 3 and 5 conflict for gust and wind direction (about 80k hours), so I proposed revision 4.
 - 2026-12-12: D-015 revision 4 approved by both. Applied the wind group and reran: only gust and direction changed (79,539 and 73,523 hours, as proposed). 116 tests pass. Weather cleaning moved to review.
 - 2026-12-13: Armaan reran clean.py and all five counts match. Added the wind-group counts and a content hash to the log so both machines can compare the whole output. 117 tests pass. Reviewed and approved D-017 (option a: drop the one flight with no flight number; Armaan ticks my box on his branch).
+- 2026-12-13: Armaan's recheck of `cb255cc` matched the content hash and wind-group counts; he approved PR #3 and I merged it to `main`. Reviewed his PR #4 (flights cleaning): 113 tests pass and the full run on my data matches his counts (18,809,410 / 11,951,549). No code issues; asked for the `main` merge, a PR title and description, and his timeline update.
 
 ---
 
@@ -62,7 +63,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | Step | Target | Achintya | Armaan | Merged on |
 |---|---|---|---|---|
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
-| 1. Clean | Nov 19 – 23 | 👀 | 🔄 | |
+| 1. Clean | Nov 19 – 23 | ✅ | 🔄 | |
 | 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
