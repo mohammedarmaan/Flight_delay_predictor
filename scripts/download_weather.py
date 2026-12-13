@@ -5,6 +5,12 @@ BTS data (2024-2026), keep the hourly columns, and save as Parquet.
 Requirements:  pip install requests pandas pyarrow
 Run:           python scripts/download_weather.py   (from the repo root)
 Assumes the BTS Parquet files are in data/clean/ (from scripts/download_bts.py).
+
+D-015 rule 7: NOAA keeps revising these files, so a fresh download will not
+reproduce the project's data. The team uses a frozen copy (Armaan's Dec 10
+download), and scripts/weather_manifest.csv is the source of truth. Check a copy
+with:  python -m src.weather.manifest
+This script stays for documentation and recovery.
 """
 import glob
 import io
@@ -17,6 +23,9 @@ YEARS = [2024, 2025, 2026]
 TOP_N = 30
 BTS_DIR = "data/clean"
 OUT_DIR = "data/weather"
+# D-015 rule 7: keep only rows with local-standard-time DATE before this instant.
+# Must equal CAP_LST in src/weather/manifest.py (tested).
+CAP_LST = "2026-09-01T06:00"
 
 # Direct file URL. The NOAA docs show it behind "index.html#v2/access/...";
 # the "#" part is a browser view, so try the plain path first, then the other forms.
@@ -94,7 +103,8 @@ def main():
                 failed.append(f"{ap} {y}")
                 continue
             keep = [c for c in df.columns if c in META_COLS or c.startswith("Hourly")]
-            df = df[keep].copy()
+            df = df[keep]
+            df = df[df["DATE"].astype(str) < CAP_LST].copy()
             df.insert(0, "Airport", ap)
             df.to_parquet(out, index=False)
             name = df["NAME"].iloc[0] if "NAME" in df else "?"
