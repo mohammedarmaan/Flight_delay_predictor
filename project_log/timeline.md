@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-13 by Armaan
+**Last updated:** 2026-12-13 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -18,10 +18,10 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 1 weather cleaning is merged (PR #3, 2026-12-13). Reviewed Armaan's flights PR #4: reproduced on my machine, no code issues.
+**Now:** Step 1 weather (PR #3) and flights (PR #4) are both merged to `main` (2026-12-13). 158 tests pass on `main`.
 **Next:** Step 2. Weather and holiday features (`src/weather/features.py`), once Step 1 closes.
-**Waiting on:** Armaan to update PR #4 (merge `main`, title and description, his timeline section) and add the 5-flight BTS spot-check. Then Step 1 closes.
-**Armaan is waiting on me for:** approving PR #4 once it's updated
+**Waiting on:** Armaan's 5-flight BTS spot-check (separate PR, transtats.bts.gov down on 2026-12-13). Then I close Step 1.
+**Armaan is waiting on me for:** nothing
 
 **Log**
 - 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
@@ -38,6 +38,7 @@
 - 2026-12-12: D-015 revision 4 approved by both. Applied the wind group and reran: only gust and direction changed (79,539 and 73,523 hours, as proposed). 116 tests pass. Weather cleaning moved to review.
 - 2026-12-13: Armaan reran clean.py and all five counts match. Added the wind-group counts and a content hash to the log so both machines can compare the whole output. 117 tests pass. Reviewed and approved D-017 (option a: drop the one flight with no flight number; Armaan ticks my box on his branch).
 - 2026-12-13: Armaan's recheck of `cb255cc` matched the content hash and wind-group counts; he approved PR #3 and I merged it to `main`. Reviewed his PR #4 (flights cleaning): 113 tests pass and the full run on my data matches his counts (18,809,410 / 11,951,549). No code issues; asked for the `main` merge, a PR title and description, and his timeline update.
+- 2026-12-13: checked Armaan's `main` merge in PR #4 (both sides kept, code unchanged since review), approved and merged it. 158 tests pass on `main` (`6d817a4`). Only the BTS spot-check is left before Step 1 closes.
 
 ---
 
