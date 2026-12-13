@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-10 by Achintya
+**Last updated:** 2026-12-13 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -18,10 +18,10 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 1. Weather cleaning (`src/weather/clean.py` → `weather_hourly.parquet`) on `s1-weather-clean`. The `DATE` timezone is already confirmed (LST, D-011 note). Proposing the resampling/fill and trace-precip rules first.
+**Now:** Step 1 weather cleaning is in review: PR from `s1-weather-clean` to `main`. `weather_hourly` validates (701,550 rows), K reconciles, coverage min 96.91% (FLL), snowstorm check passes, 116 tests pass. D-015 approved through revision 4.
 **Next:** Step 2. Weather and holiday features (`src/weather/features.py`).
-**Waiting on:** nothing for Step 1 (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
-**Armaan is waiting on me for:** nothing
+**Waiting on:** Armaan to compare the logged content hash and approve PR #3 (his rerun matched all five counts on 2026-12-13) (Step 2 will need Armaan's `cutoff_ts` in `flights_clean`)
+**Armaan is waiting on me for:** nothing (D-016 revision 1 approved 2026-12-12; he ticks my box on his branch)
 
 **Log**
 - 2026-11-17: set up `CLAUDE.md`, `.gitignore`, and `project_log/`. D-008 and D-009 approved.
@@ -30,20 +30,28 @@
 - 2026-12-08: checked LCDv2 `DATE` against the data: it is LST with no DST, so D-011 holds (note added). Found that LCDv2 is metric, so the `weather_hourly` columns were renamed in PR #1 (D-014). 65 tests pass.
 - 2026-12-10: fixed Armaan's four D-014 review items in PR #1 (key collision handled in Step 1, sort-check bug, dest weather coverage note, key/meta roles). 72 tests pass. Reviewed his `s0-repro` branch: looks good.
 - 2026-12-10: merged Armaan's PR #2 into `s0-setup`. D-014 approved by both. Step 0 closed with PR #1 into `main`.
+- 2026-12-10: started Step 1 on `s1-weather-clean`. Profiled the raw weather and proposed D-015 (report types, time and duplicates, 3h resampling and fill, precip and trace, value cleaning, weather flags).
+- 2026-12-11: revised D-015 after Armaan's review: no precipitation forward-fill (routine-minute reports only), SG/UP added, hourly rows extended to Sep 1 08:00 UTC, raw window capped with new K target 1,042,971.
+- 2026-12-11: our weather copies differ by 4,055 rows (all 2025, NOAA revisions). Revision 2 of D-015 freezes Armaan's Dec 10 copy plus a SHA-256 manifest, with K = 1,047,026. Approvals reset.
+- 2026-12-11: D-015 revision 2 approved by both. Swapped in the frozen copy (all 90 SHA-256 match), committed `scripts/weather_manifest.csv`, capped `download_weather.py`, raw_summary checks the manifest (K = 1,047,026, match). 77 tests pass. Reviewed D-016 (top 30 and DJT verified; GUM→HNL date-line bug in rule 3). Proposed D-015 revision 3: intensity is only marked in the first present-weather part.
+- 2026-12-12: D-015 revision 3 approved by both; approved D-016 revision 1 (date-line rule checked: exactly 974 GUM→HNL). Wrote and ran `src/weather/clean.py`: 701,550 rows, K reconciles, coverage min 96.91% (FLL), IAH and DCA snowstorms look right. 114 tests pass, including two leakage tests. The first run showed rules 3 and 5 conflict for gust and wind direction (about 80k hours), so I proposed revision 4.
+- 2026-12-12: D-015 revision 4 approved by both. Applied the wind group and reran: only gust and direction changed (79,539 and 73,523 hours, as proposed). 116 tests pass. Weather cleaning moved to review.
+- 2026-12-13: Armaan reran clean.py and all five counts match. Added the wind-group counts and a content hash to the log so both machines can compare the whole output. 117 tests pass. Reviewed and approved D-017 (option a: drop the one flight with no flight number; Armaan ticks my box on his branch).
 
 ---
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 0. Raw counts reproduced on my machine (N, M, K match; 65 tests pass) and logged, in review on `s0-repro`. Reviewed `src/schemas.py` (D-014): four items for Achintya in `decisions.md`, including a primary-key collision in `flights_all` and a sort-check bug in `validate()`.
-**Next:** Step 1 (once Step 0 closes), flights cleaning to `flights_all.parquet` and `flights_clean.parquet` with `cutoff_ts`, on `s1-flights-clean`.
-**Waiting on:** Achintya to merge my `s0-repro` PR into `s0-setup`, then approve D-014 and merge PR #1
-**Achintya is waiting on me for:** D-014 approval (Achintya's Step 2 will need my `cutoff_ts`)
+**Now:** Step 1. Upload my `data/weather/` (90 files, the frozen copy under D-015 rule 7) to the team Drive. Then start flights cleaning (`src/flights/clean.py` → `flights_all.parquet`, `flights_clean.parquet` with `cutoff_ts`) on `s1-flights-clean`, beginning with the Step 1 flights decisions (key-collision drop, null-`ArrDel15` row, scheduled-traffic count source).
+**Next:** finish flights cleaning and open the Step 1 PR.
+**Waiting on:** nothing
+**Achintya is waiting on me for:** the frozen `data/weather/` on Drive, then `cutoff_ts` in `flights_clean` (for Step 2)
 
 **Log**
 - 2026-12-10: reran the downloads (set YEARS = [2024, 2025, 2026], removed the extra Sep 2026 file). Raw counts match (18,809,412 / 12,185,464 / 1,100,569). `pytest`: 65 passed. Reviewed D-014 against the raw data and logged four review items.
 - 2026-12-10: checked Achintya's D-014 fixes in PR #1 (all four resolved). Merged `origin/s0-setup` into `s0-repro` and resolved conflicts in `test_log.md` and `timeline.md`. `pytest`: 72 passed.
 - 2026-12-10: approved D-014 (ticked my box in `decisions.md`).
+- 2026-12-11: reviewed D-015 (weather cleaning). Raised precipitation double-counting and the missing download cap, both fixed in revision 1. The weather copies differed by 4,055 rows (all 2025, NOAA additions), so revision 2 freezes my Dec 10 copy, with K = 1,047,026. Approved revision 2.
 
 ---
 
@@ -53,8 +61,8 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 
 | Step | Target | Achintya | Armaan | Merged on |
 |---|---|---|---|---|
-| 0. Setup | Nov 17 – 19 | ✅ | 👀 | 2026-12-10 |
-| 1. Clean | Nov 19 – 23 | 🔄 | ⬜ | |
+| 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
+| 1. Clean | Nov 19 – 23 | 👀 | 🔄 | |
 | 2. Features | Nov 24 – 27 | ⬜ | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
