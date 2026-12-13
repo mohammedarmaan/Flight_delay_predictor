@@ -231,3 +231,29 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   4. When closing Step 1, also fix the exit gate's weather count: 1,047,026 (D-015), not 1,100,569.
 - **Alternative:** keep Step 1 open and wait for the site. Step 2 can't start until then.
 - **Approved by:** [x] Achintya (2026-12-13, revision 1) [x] Armaan (2026-12-13, revision 1)
+
+### D-019: Weather and holiday features (`src/weather/features.py`)
+- **Status:** PROPOSED (2026-12-13, Achintya)
+- **Evidence (2026-12-13, Achintya):** profiled `weather_hourly` (701,550 rows) and `flights_clean` (11,951,549 rows, rebuilt from `main`, content hash `8108b4bc…` as before).
+  - 55.66% of flights go to a top-30 destination (delay rate 23.97%); 44.34% don't (22.81%).
+  - Under 1% of hours are missing for any weather value, except gust (84% NaN: no gust reported) and wind direction (13.5% NaN: calm or variable).
+  - Each hourly row comes from a report taken 7–9 min before the hour (median 7).
+  - 28 flights on 2024-01-01 have a cutoff before their origin's first weather report (the raw files start at local midnight), so their origin weather is missing.
+- **Proposal:**
+  1. **Join rule (origin).** For each flight, use the `weather_hourly` row of its origin with the latest `hour_end_utc` ≤ `cutoff_ts`, i.e. `hour_end_utc` = `cutoff_ts` floored to the hour. Every value in that row comes from reports at or before `hour_end_utc` (D-015), so nothing after the cutoff is used. Columns: the 16 hourly weather values in the schema plus `origin_wx_missing` (that row's `wx_missing`).
+     - Known limitation: when the cutoff minute is past the report minute (about 17% of flights have a cutoff at :50 or later), a report from just before the cutoff exists but isn't used, because the row for that hour ends after the cutoff. The weather used is then up to about 1h old. Accepted to keep one hourly table.
+  2. **3-hour totals.** `precip_3h_mm` = sum of `precip_mm` over the three rows ending at that hour (`hour_end_utc` = h, h − 1h, h − 2h). `snow_hours_3h` = number of those three hours with `wx_snow`. Each is NaN if any of the three hours is missing, so a gap never reads as "no rain".
+  3. **Destination weather: use it, at the cutoff.** Same columns and rules for the destination, taken at `cutoff_ts`, not at the scheduled arrival (weather at arrival time would be a forecast we don't have, and using observed weather then would leak).
+  4. **Split coverage from gaps (schema change).** Add `dest_wx_covered` (boolean: destination is a top-30 airport). `dest_wx_missing` then means only "covered, but no usable weather". For uncovered destinations all `dest_*` weather values are NaN and `dest_wx_missing` is false. This settles the note D-014 left in the schema.
+  5. **Wind direction (schema change).** Replace `{origin,dest}_wind_dir_deg` in `features` with `_wind_dir_sin` and `_wind_dir_cos`, so 359° and 1° are close. NaN when calm or variable. `weather_hourly` keeps degrees.
+  6. **Holidays.**
+     - `days_to_holiday` = signed days from the flight's local `flight_date` to the nearest US federal holiday (`holidays==0.83`, `holidays.US`, years 2023–2027), positive = holiday ahead. Actual holiday dates only; "(observed)" days are left out, so each holiday counts once. A tie goes to the holiday ahead.
+     - `holiday_window` = `flight_date` in the Thanksgiving window (Tuesday before to Monday after) or the year-end window (Dec 20 to Jan 3).
+     - Note: the test months (May – Aug 2026) contain no holiday-window days; validation has Jan 1–3 2026.
+  7. **Interface, no new handoff file.** `src/weather/features.py` exposes `weather_features(flights, weather_hourly)` and `holiday_features(flight_date)`, each returning columns aligned to the input rows. `src/build_features.py` calls them and validates the result against `FEATURES`.
+  8. **Tests (rule 5).** For every weather feature: (a) changing or adding `weather_hourly` rows with `hour_end_utc` > `cutoff_ts` leaves the features unchanged; (b) a brute-force check on sample flights that recomputes each feature from rows ≤ `cutoff_ts` only. Holiday features use only the calendar; they get exact-value tests (ties, window edges, year boundary).
+- **Alternatives:**
+  - (1) Join on raw reports instead of hourly rows: fresher weather for ~17% of flights, but a second weather table and a new decision on D-015.
+  - (3) Leave destination weather out: simpler, but loses weather at the 55.66% of destinations we cover.
+  - (5) Keep degrees: fine for LightGBM, misleading for logistic regression.
+- **Approved by:** [ ] Achintya [ ] Armaan
