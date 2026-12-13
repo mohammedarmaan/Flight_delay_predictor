@@ -33,7 +33,7 @@ Only edit files in the current user's track. If a change is needed in the other 
 1. **Git: read-only.** You may run `git status`, `git diff`, `git log`, and `git branch`. Never run `git add`, `commit`, `push`, `pull`, `merge`, `rebase`, `reset`, `stash`, or `checkout`. When the user asks for commit commands, print them as a code block:
    - confirm the branch,
    - `git add` with explicit paths (never `git add .` or `-A`),
-   - `git commit -m "<type>(<scope>): <summary>" -m "<body>"`, using conventional commit types (feat, fix, data, test, docs, refactor, chore),
+   - `git commit -m "<type>(<scope>): <summary>" -m "<body>"`, using conventional commit types (feat, fix, data, test, docs, refactor, chore). Keep it short: a summary of 50 characters or fewer, and a body of one short line (or none) before the attribution line. Details belong in the PR description and the project logs, not the commit,
    - `git push origin <branch>`,
    - a one-line PR title and description.
 2. **No silent decisions.** Anything that changes data handling, features, splits, metrics, schemas, folder layout, or the other person's work is a decision. Write it in `project_log/decisions.md` as PROPOSED and stop. Implement it only after the user confirms that **both** members approved. Then mark it APPROVED with the date.
