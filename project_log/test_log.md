@@ -11,6 +11,7 @@
 | 2026-12-10 | Armaan | 0 | `python -m pytest -q` | 72 passed | On `s0-repro` after merging `origin/s0-setup` (D-014 review fixes). Also checked on a copy of PR #1: the old sort-bug repro is now rejected, and only primary-key columns have role `key`. Python 3.9.6 |
 | 2026-12-10 | Achintya | 0 | `python -m pytest -q` | 72 passed | On `s0-setup` after merging PR #2. Final check before closing Step 0 |
 | 2026-12-12 | Armaan | 1 | `python -m pytest -q` | 72 passed, 1 skipped | Added tests/test_flights_clean.py (17 tests for D-003, D-004, D-011, D-012, D-014 rules), drafted ahead of src/flights/clean.py; the module is skipped until clean.py exists. Python 3.9.6 |
+| 2026-12-12 | Armaan | 1 | `python -m pytest -q -W error::FutureWarning` | 112 passed | src/flights/clean.py and src/utils/airports.py written (D-016). tests/test_flights_clean.py now runs: 17 earlier tests plus 15 D-016 tests (17 cases); new tests/test_airports.py (6). Python 3.9.6 |
 
 ## Reproducibility targets (from the proposal)
 
