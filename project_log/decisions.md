@@ -215,12 +215,19 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 
 ### D-018: Close Step 1 with the BTS spot-check deferred
 - **Status:** PROPOSED (2026-12-13, Achintya)
+- **Revision 1 (2026-12-13), after Armaan's review:** lists the 5 flights; point 3 adds a cross-machine content-hash check after any fix.
 - **Situation:** everything in Step 1 is merged to `main` (PRs #3 to #6) and 158 tests pass. The one done-criterion left is Armaan's 5-flight spot-check against transtats.bts.gov (`plan.md`, Step 1). The site refused connections on 2026-12-13 from both our networks, and it's not known when it will be back.
 - **What the spot-check guards against:** a systematic error in turning BTS local times into UTC (wrong day, wrong zone, a clock-change slip) that both our machines would reproduce identically. Our existing checks can't catch that: the two runs match exactly (same counts and content hashes), every `cutoff_ts` is `sched_dep_utc` − 2h, every scheduled arrival is after its departure, and the time rules have unit tests (D-016).
 - **Proposal:**
   1. Close Step 1 now. The spot-check becomes a carried-over item, listed in the timeline's "Current step" block until it's done. Armaan still owns it, on `s1-bts-spotcheck`.
+     - **The 5 flights** (local dates; compare scheduled and actual departure at the origin and arrival at the destination):
+       1. DL 827 ATL→DTW, 2024-01-15
+       2. AA 1166 DFW→LGA, 2025-07-04
+       3. B6 2724 LAX→JFK, 2025-03-20 (arrives after midnight, on 03-21)
+       4. UA 2137 ORD→SLC, 2024-12-20
+       5. WN 1364 DEN→DAL, 2026-08-10
   2. **Deadline:** the spot-check must be merged before Step 3 (Prep) starts, so no model is trained on unchecked data.
-  3. **If a flight doesn't match:** it's treated as a Step 1 bug. Fix `src/flights/clean.py` (a new decision if a rule changes), rerun it, and rebuild every Step 2 output that reads `flights_all` or `flights_clean`. All scripts are deterministic, so this is a rerun, not lost work.
+  3. **If a flight doesn't match:** it's treated as a Step 1 bug. Fix `src/flights/clean.py` (a new decision if a rule changes), rerun it, and rebuild every Step 2 output that reads `flights_all` or `flights_clean`. Both of us then rerun `clean.py` and compare the `flights_all` and `flights_clean` content hashes again before the fix is merged. All scripts are deterministic, so this is a rerun, not lost work.
   4. When closing Step 1, also fix the exit gate's weather count: 1,047,026 (D-015), not 1,100,569.
 - **Alternative:** keep Step 1 open and wait for the site. Step 2 can't start until then.
 - **Approved by:** [ ] Achintya [ ] Armaan
