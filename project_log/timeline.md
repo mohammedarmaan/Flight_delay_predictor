@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-13 by Achintya
+**Last updated:** 2026-12-13 by Armaan
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -55,10 +55,10 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 2 flight features in review: PR #10 (`s2-flight-features`), `src/flights/features.py` per D-020. 189 tests pass; full run 113 s, 5.4 GB.
-**Next:** `src/build_features.py` with Achintya, then Step 3 (split and baselines).
-**Waiting on:** Achintya's review of PR #10 and the full `build_features.py` run (content hash to compare); transtats.bts.gov to come back for the 5-flight spot-check (D-018, due before Step 3)
-**Achintya is waiting on me for:** the BTS spot-check before Step 3 (D-018)
+**Now:** Step 2 closed (2026-12-13). The 5-flight BTS spot-check (D-018) on `s1-bts-spotcheck` is my next task and blocks Step 3; transtats.bts.gov still unreachable.
+**Next:** Step 3: `src/model/split.py`, `baselines.py`, `evaluate.py`, starting with any Step 3 decisions on my side.
+**Waiting on:** transtats.bts.gov to come back for the spot-check
+**Achintya is waiting on me for:** the BTS spot-check (D-018), which blocks Step 3 for both of us
 
 **Log**
 - 2026-12-10: reran the downloads (set YEARS = [2024, 2025, 2026], removed the extra Sep 2026 file). Raw counts match (18,809,412 / 12,185,464 / 1,100,569). `pytest`: 65 passed. Reviewed D-014 against the raw data and logged four review items.
@@ -71,6 +71,7 @@
 - 2026-12-13: profiled the previous-leg and congestion features on the full data and proposed D-020 (flight features; first numbered D-019, renumbered because Achintya's weather-features decision took D-019).
 - 2026-12-13: D-020 approved by both.
 - 2026-12-13: reviewed and approved D-019 (Achintya's weather and holiday features) and checked PR #11 (schema change OK, 191 tests pass). Wrote `src/flights/features.py` (`flight_features`, `FLIGHTS_ALL_COLUMNS`) and 31 tests. Full run matches the D-020 profile.
+- 2026-12-13: PR #10 merged. Reran `build_features` from PR #11 on my data: `features.parquet` hash `d1b3e0ea…40d1` matches Achintya's. Approved PR #11; merged `main` into my log PR #12 (both sides kept). Step 2 closed.
 
 ---
 
@@ -82,7 +83,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 |---|---|---|---|---|
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
-| 2. Features | Nov 24 – 27 | ✅ | ⬜ | 2026-12-13 |
+| 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
