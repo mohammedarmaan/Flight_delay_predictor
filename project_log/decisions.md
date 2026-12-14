@@ -312,7 +312,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14; checks 1 and 2 reproduced on Armaan's data: 0 departure and 8 arrival round-trip mismatches with DJT mapped to PBI, 358 block-time differences, 157 at ±60 min)
 
 ### D-022: Split, baselines and evaluation (`src/model/`)
-- **Status:** PROPOSED (2026-12-14, Armaan)
+- **Status:** APPROVED (2026-12-14)
 - **Evidence (2026-12-14, Armaan, `main` @ c1db5b8, `features.parquet` hash `d1b3e0ea…40d1`, scratch script, nothing written):**
   - Split sizes by `flight_date`: train 8,973,521 (delay rate 22.9%), validation 1,430,251 (22.5%), test 1,547,777. Total 11,951,549, so no row is left out. The profile also printed the test delay rate (27.6%, summer). Nothing else was computed on test.
   - Validation delay rate by `prev_leg_status`: not_departed 64.8%, in_air_dep_late 47.7%, no_prev_leg 27.3%, arrived_late 16.6%, in_air_dep_on_time 15.1%, arrived_on_time 13.1%. Train is within 3 points for every status.
@@ -342,4 +342,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Make the `not_departed` variant the official second baseline: a stronger bar, but it changes D-012.
   - Choose the threshold for a target precision or recall instead of maximum F1: F1 is our headline metric (D-006).
   - Chronological learning curves: they mix the size effect with drift.
-- **Approved by:** [ ] Achintya [x] Armaan (2026-12-14)
+- **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14)
