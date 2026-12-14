@@ -257,3 +257,38 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (3) Leave destination weather out: simpler, but loses weather at the 55.66% of destinations we cover.
   - (5) Keep degrees: fine for LightGBM, misleading for logistic regression.
 - **Approved by:** [x] Achintya (2026-12-13) [x] Armaan (2026-12-13; notes: item 7 should name the input columns and keep row order; gust NaN means "no gust", to be handled in Step 3)
+
+### D-020: Flight features (`src/flights/features.py`)
+- **Status:** APPROVED (2026-12-13; proposed by Armaan as D-019, renumbered because Achintya's weather and holiday features took D-019)
+- **Scope:** Armaan's half of the Step 2 decisions: the flight columns of the feature list, the `prev_leg_status` categories, congestion counts, and historical delay rates. Destination weather and the weather/holiday columns are Achintya's. Columns, types and roles are already in `FEATURES` (D-014); this decision only adds rules and changes no schema.
+- **Evidence (profiled 2026-12-13 on `flights_all` / `flights_clean`):**
+  - D-012 linking as written: 90.8% of `flights_clean` rows find a previous leg. `prev_leg_status` shares and the `ArrDel15` rate in each:
+
+    | Status | Share | Delayed |
+    |---|---|---|
+    | `in_air_dep_on_time` | 54.3% | 15.9% |
+    | `arrived_on_time` | 15.0% | 13.2% |
+    | `in_air_dep_late` | 9.5% | 50.8% |
+    | `no_prev_leg` | 9.2% | 27.4% |
+    | `not_departed` | 7.2% | 66.2% |
+    | `arrived_late` | 4.8% | 15.0% |
+
+  - `no_prev_leg` reasons: 72% gap over 12h (first flight of the day), 28% previous `dest` ≠ this `origin` (tail swap or missing leg), under 1% first flight of a tail.
+  - **Negative scheduled turnaround: 187,355 rows (1.6%)**, i.e. the previous leg's *scheduled* arrival is after this flight's scheduled departure. These are real links, not errors: all are the same carrier, and when both actuals exist the previous leg actually landed before this flight left in 97.8% of cases (padded schedules, e.g. DL 939 LAX→JFK then DL 752 JFK→LAX at −20 min). Only 777 are below −240 min.
+  - Ties: 3,619 rows share a tail and `sched_dep_utc` with another row.
+  - Previous leg cancelled: 33,479 (→ `not_departed`); diverted: 21,696 (no actual arrival, so → `in_air_*`).
+  - `not_departed` split by whether the previous leg was already due at the cutoff: overdue 508,652 rows (76.8% delayed), not yet due 351,359 (50.8%).
+  - Congestion: scheduled departures at the origin in the same hour, median 28 (max 108); scheduled arrivals, median 23 (max 114). Every airport in the data has a whole-hour UTC offset, so the UTC hour and the local hour are the same bucket.
+- **Proposal:**
+  1. **Flight feature columns:** `carrier`, `origin`, `dest` (categorical); `dep_hour_local`, `day_of_week`, `month`, `is_weekend` (from local `flight_date` and scheduled departure); `distance_mi`, `distance_group`, `crs_elapsed_min`; `origin_sched_deps_hour`, `origin_sched_arrs_hour`; `prev_leg_status`, `prev_leg_known_delay_min`, `sched_turnaround_min`. `carrier` and `origin` are key columns in the schema but are also used as features. Not features: `flight_number`, `tail_number`, `flight_date`, `sched_dep_utc`, `sched_arr_utc`, `cutoff_ts` (IDs or timestamps), and every never-feature column.
+  2. **`prev_leg_status`: keep D-012's six categories unchanged.** Don't split `not_departed`: `prev_leg_known_delay_min` already separates the two cases (positive when overdue, 0 when not yet due), so a tree can learn the split.
+  3. **Linking, two clarifications to D-012:**
+     - Ties: if several legs of the same tail share the latest earlier `sched_dep_utc`, take the one whose `dest` = this `origin`, then the latest `sched_arr_utc`, then `carrier`, `flight_number`. Deterministic.
+     - Negative `sched_turnaround_min` is kept as a valid value (no extra filter). The 12h window from D-012 is unchanged.
+  4. **Congestion:** count flights in `flights_all` (all carriers in BTS, cancelled flights included, since the schedule is known in advance) whose scheduled departure (`origin_sched_deps_hour`), or scheduled arrival at that airport (`origin_sched_arrs_hour`), falls in the same clock hour as this flight's scheduled departure. The count includes the flight itself. It uses only scheduled times, never actuals or cancellation status. Limitation, noted in the report: BTS covers only reporting US carriers, so foreign, cargo and GA traffic isn't counted.
+  5. **Historical route/carrier delay rates: not in v1.** `carrier`, `origin` and `dest` go in as categoricals, which LightGBM and the tree models handle directly. Rates computed on training rows and applied back to those same rows leak the target unless done out-of-fold. Revisit in Step 4 only if logistic regression needs it, as a new decision.
+  6. **Leakage tests** (CLAUDE.md rule 5):
+     - Previous leg: moving its actual arrival, or actual departure, to one minute after `cutoff_ts` changes its status and known delay. Moving it to exactly `cutoff_ts` keeps it.
+     - Congestion: changing another flight's cancellation flag or actual times leaves both counts unchanged.
+     - A test that no never-feature column appears in the output.
+- **Approved by:** [x] Achintya (2026-12-13) [x] Armaan (2026-12-13)
