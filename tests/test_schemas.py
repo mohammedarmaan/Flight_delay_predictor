@@ -85,6 +85,20 @@ def test_weather_columns_use_metric_units(schema):
     assert not [n for n in weather if n.endswith(imperial)]
 
 
+def test_features_weather_block_follows_d019():
+    """D-019 items 4 and 5: wind direction as sin/cos, and destination coverage split from gaps."""
+    names = S.FEATURES.names
+    for prefix in ("origin", "dest"):
+        assert f"{prefix}_wind_dir_deg" not in names
+        assert {f"{prefix}_wind_dir_sin", f"{prefix}_wind_dir_cos"} <= set(names)
+        assert {f"{prefix}_precip_3h_mm", f"{prefix}_snow_hours_3h", f"{prefix}_wx_missing"} <= set(names)
+    assert "origin_wx_covered" not in names
+    covered = S.FEATURES.column("dest_wx_covered")
+    assert covered.dtype == "boolean" and not covered.nullable and covered.role == "feature"
+    assert names.index("dest_wx_covered") < names.index("dest_wx_missing")
+    assert "wind_dir_deg" in S.WEATHER_HOURLY.names  # the hourly table keeps degrees
+
+
 def test_prev_leg_statuses_match_d012():
     desc = S.FEATURES.column("prev_leg_status").description
     assert all(status in desc for status in S.PREV_LEG_STATUSES)
