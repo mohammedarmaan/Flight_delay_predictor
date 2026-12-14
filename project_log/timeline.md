@@ -20,9 +20,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 2 on `s2-weather-features`: proposed D-019 (weather and holiday features). I approved it; no feature code until Armaan does.
+**Now:** Step 2 on `s2-weather-features`: D-019 approved by both. Writing the schema change, `src/weather/features.py` and its tests (draft PR open for Armaan).
 **Next:** `src/build_features.py` with Armaan, then Step 3.
-**Waiting on:** Armaan's review of D-019 (it changes the `features` schema and sets the interface `build_features.py` calls). The BTS spot-check (D-018) is due before Step 3.
+**Waiting on:** agreeing the `build_features.py` skeleton and Armaan's `flight_features` signature. The BTS spot-check (D-018) is due before Step 3.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -44,6 +44,7 @@
 - 2026-12-13: transtats.bts.gov still down. Proposed D-018: close Step 1 now and carry the BTS spot-check over, due before Step 3 starts.
 - 2026-12-13: D-018 approved by both (revision 1 lists the 5 flights and adds a hash recheck after any fix). Merged PR #7 (D-018) and PR #8 (shorter commit messages). Closed Step 1.
 - 2026-12-13: started Step 2. Rebuilt `flights_all` and `flights_clean` from `main` (same content hashes), profiled them with `weather_hourly`, and proposed D-019 (origin and destination weather at the cutoff, 3h totals, `dest_wx_covered`, wind direction as sin/cos, holidays). Approved it myself.
+- 2026-12-13: D-019 approved by both (Armaan's notes: item 7 names the input columns and keeps row order, now added; gust NaN means "no gust", for Step 3 transactions). We both used D-019, so Armaan renumbered his flight features to D-020; I approved D-020.
 
 ---
 
