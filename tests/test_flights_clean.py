@@ -355,3 +355,40 @@ def test_row_without_flight_number_is_dropped_from_both_files():
     fc = clean.build_flights_clean(fa)
     assert len(fc) == 1
     assert fc["flight_number"].notna().all()
+
+
+# --- D-021 item 2: time checks in the run log ---------------------------------------
+
+def _d021_line(caplog, prefix):
+    lines = [r.getMessage() for r in caplog.records if prefix in r.getMessage()]
+    assert len(lines) == 1, lines
+    return lines[0]
+
+
+def test_d021_round_trip_counts_spring_forward_rows_only(caplog):
+    caplog.set_level("INFO", logger="flights_clean")
+    raw = _raw(
+        _row(Flight_Number_Reporting_Airline=1),                                    # ordinary
+        _row(Flight_Number_Reporting_Airline=2, CRSDepTime=2400, CRSArrTime=100),   # 2400 departure: round-trips
+        _row(Flight_Number_Reporting_Airline=3, FlightDate="2024-03-10",            # ATL 02:30 doesn't exist
+             CRSDepTime=230, CRSArrTime=400, CRSElapsedTime=150.0),
+        _row(Flight_Number_Reporting_Airline=4, FlightDate="2024-03-10",            # ORD 02:30 doesn't exist
+             CRSDepTime=100, CRSArrTime=230, CRSElapsedTime=150.0),
+        _row(Flight_Number_Reporting_Airline=1, Dest="LAX"),                        # duplicate key, dropped
+    )
+    fa = clean.build_flights_all(raw, TZ)
+    assert len(fa) == 4
+    assert _d021_line(caplog, "D-021 check 1").endswith(": 4 rows, departures differ 1, arrivals differ 1")
+
+
+def test_d021_block_time_counts(caplog):
+    caplog.set_level("INFO", logger="flights_clean")
+    raw = _raw(
+        _row(Flight_Number_Reporting_Airline=1),                         # 120 = 120
+        _row(Flight_Number_Reporting_Airline=2, CRSElapsedTime=180.0),   # off by 60
+        _row(Flight_Number_Reporting_Airline=3, CRSElapsedTime=125.0),   # off by 5
+        _row(Flight_Number_Reporting_Airline=4, CRSElapsedTime=NAN),     # not compared
+    )
+    clean.build_flights_clean(clean.build_flights_all(raw, TZ), TOP)
+    assert _d021_line(caplog, "D-021 check 2").endswith(
+        ": 3 rows compared, equal 1, differ 2 (exactly +-60 min: 1)")
