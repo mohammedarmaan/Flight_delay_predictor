@@ -21,9 +21,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 2 closed (2026-12-13). Step 3 (`src/mining/transactions.py`) not started: blocked until the BTS spot-check (D-018) is merged.
-**Next:** Step 3: propose the transaction decisions (dominant-cause tie-break, bin edges, training-period-only mining, gust NaN), then `src/mining/transactions.py`.
-**Waiting on:** approval of D-021 (replaces the transtats spot-check with full-data time checks; lifts the D-018 gate on Step 3).
+**Now:** Step 3. D-021 (approved 2026-12-14) replaced the transtats spot-check, so the D-018 gate on Step 3 is lifted. Proposed D-022 (transactions); no code until it's approved.
+**Next:** `src/mining/transactions.py` and its tests per D-022, then `data/mining/transactions.parquet`.
+**Waiting on:** approval of D-022.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -51,6 +51,7 @@
 - 2026-12-13: merged `main` (PR #10) into `s2-weather-features` (conflicts in decisions.md and test_log.md kept both sides; D-019 before D-020); 235 tests pass. Ran `build_features`: 11,951,549 x 61, schema-valid, hash `d1b3e0ea…40d1`, missing share per feature logged. Moved Step 2 to review.
 - 2026-12-13: Armaan's rerun matched the `features.parquet` hash and he approved PR #11; merged it, then approved his log PR #12. 235 tests pass on `main` (`9bdecb5`). Closed Step 2. Step 3 waits for the BTS spot-check (D-018).
 - 2026-12-14: transtats still down. Checked the UTC conversion on the full data instead: every `flights_all` row converts back to its raw local times (2,078 exceptions, all explained by D-016), block time matches BTS `CRSElapsedTime` for 99.997% of `flights_clean`, and the 5 D-018 flights match. Proposed D-021: these checks replace the spot-check. Approved it myself.
+- 2026-12-14: D-021 approved by both (Armaan reproduced the checks) and merged (PR #14); Step 3 unblocked. Profiled the transactions (weather at the scheduled times vs the cutoff, previous leg at the cutoff vs departure, bins) and proposed D-022.
 
 ---
 
