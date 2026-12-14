@@ -292,3 +292,21 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - Congestion: changing another flight's cancellation flag or actual times leaves both counts unchanged.
      - A test that no never-feature column appears in the output.
 - **Approved by:** [x] Achintya (2026-12-13) [x] Armaan (2026-12-13)
+
+### D-021: Replace the transtats spot-check with full-data time checks
+- **Status:** PROPOSED (2026-12-14, Achintya)
+- **Situation:** transtats.bts.gov has not responded since 2026-12-13 (still down on 2026-12-14 from Achintya's network, while bts.gov itself responds). D-018 blocks Step 3 until Armaan's 5-flight spot-check is merged, and the deadline is close.
+- **What the spot-check guards against (D-018):** a systematic error in turning BTS local times into UTC (wrong day, wrong zone, a clock-change slip) that both machines would reproduce. Transtats shows the same BTS records we downloaded, so the spot-check tests our conversion, not BTS itself.
+- **Evidence (2026-12-14, Achintya, `main` @ d51fc1a, scratch scripts, nothing written):**
+  1. **Round trip, all of `flights_all` (18,809,410 rows).** Converting `sched_dep_utc` and `sched_arr_utc` back to local time in `origin_tz` and `dest_tz` gives the raw `FlightDate`, `CRSDepTime` and `CRSArrTime` exactly for 18,807,332 rows. The other 2,078 are expected: 2,070 depart from DJT, renamed PBI under D-016, so the origin differs from raw by design; 8 Spirit arrivals were scheduled 02:07–02:58 on 2024-03-10, a local time that does not exist (spring forward), and D-016 moves them to 03:00. This catches a wrong day, a wrong offset sign and an ignored clock change.
+  2. **Block time against an independent BTS field, all of `flights_clean`.** `sched_arr_utc` − `sched_dep_utc` equals `CRSElapsedTime` for 11,951,186 of 11,951,544 rows (99.997%). Each end uses its own airport's timezone, so a wrong zone at any airport would break its cross-zone flights. Of the 358 differences, 157 are exactly ±60 min (120 of them on the night before a clock change, where BTS's block time ignores the change); the rest are small inconsistencies inside BTS's schedule fields (mostly 1–10 min).
+  3. **The 5 D-018 flights** all match: local scheduled departure and arrival equal the raw `CRSDepTime`/`CRSArrTime`, the UTC block time equals `CRSElapsedTime`, and `arr_del15` equals the raw `ArrDel15` (DL 827 0600→0802, AA 1166 0606→1030, B6 2724 1635→0058 next day, UA 2137 0909→1154, WN 1364 0500→0755).
+- **Proposal:**
+  1. Checks 1–3 replace the transtats spot-check as the last Step 1 done-criterion. When this is approved, D-018's Step 3 gate is lifted.
+  2. Armaan adds checks 1 and 2 to the `src/flights/clean.py` run log (counts of rows that match and don't), so any rerun reproduces them. This lands during Step 3 and does not block it.
+  3. If transtats comes back before the report, Armaan may still check the 5 flights there. A mismatch is then handled under D-018 item 3.
+- **Alternatives:**
+  - Keep waiting: Step 3 stays blocked for an unknown time.
+  - An independent flight-history source (airline status history or a flight-tracking archive) for the 5 flights: slower, and it checks 5 flights instead of all of them.
+  - Drop the check with nothing in its place.
+- **Approved by:** [x] Achintya (2026-12-14) [ ] Armaan
