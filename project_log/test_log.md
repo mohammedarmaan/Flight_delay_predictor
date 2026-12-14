@@ -41,6 +41,7 @@
 | 2026-12-13 | Armaan | 2 | `python -m pytest -q` | 235 passed | On `s2-armaan-log` after merging `origin/main` (PR #11). 1 warning (urllib3/LibreSSL). Python 3.9.6 |
 | 2026-12-13 | Achintya | 2 | `python -m pytest -q` | 235 passed | On `main` @ 9bdecb5 after merging PR #11 (weather, holidays, build_features) and PR #12 (Armaan's log). Final check before closing Step 2. 1 warning (urllib3/LibreSSL) |
 | 2026-12-14 | Armaan | 3 | Scratch script on `main` @ d51fc1a: D-021 checks 1 and 2 | match | Round trip on all 18,809,410 flights_all rows (DJT mapped to PBI): 0 departure date/time mismatches, 8 arrival mismatches (2024-03-10 NK spring-forward gap, D-016). Block time vs CRSElapsedTime on flights_clean: 99.997%, 358 differences (+5 null CRSElapsedTime), 157 at ±60 min clustered on Mar 7–9 and Nov 1. Same as Achintya's D-021 evidence. Python 3.9.6 |
+| 2026-12-14 | Achintya | 3 | `.venv/bin/python -m pytest -q -p no:cacheprovider` | 321 passed | On `main` @ 301decb (D-022 merged) plus the new `src/mining/transactions.py` and `tests/test_transactions.py` (86 tests: every tie pattern, Cause=Unknown, severity and bin edges, weather thresholds, missing gust, missing hour, uncovered destination, weather timing, previous leg). 1 warning (urllib3/LibreSSL) |
 
 ## Reproducibility targets (from the proposal)
 
