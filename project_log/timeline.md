@@ -56,9 +56,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 3 started. D-021 merged (PR #14), which lifts the spot-check gate. Proposed and approved D-022 (split, baselines, evaluation); waiting for Achintya.
-**Next:** after D-022 is approved: `src/model/split.py`, `baselines.py`, `evaluate.py` with tests; log the baselines' validation scores; add D-021 checks 1 and 2 to the `src/flights/clean.py` run log.
-**Waiting on:** Achintya's review of D-022
+**Now:** Step 3 started. D-021 merged (PR #14), which lifts the spot-check gate. D-023 (split, baselines, evaluation; proposed as D-022) approved by both.
+**Next:** `src/model/split.py`, `baselines.py`, `evaluate.py` with tests; log the baselines' validation scores; add D-021 checks 1 and 2 to the `src/flights/clean.py` run log.
+**Waiting on:** nothing
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -74,6 +74,7 @@
 - 2026-12-13: reviewed and approved D-019 (Achintya's weather and holiday features) and checked PR #11 (schema change OK, 191 tests pass). Wrote `src/flights/features.py` (`flight_features`, `FLIGHTS_ALL_COLUMNS`) and 31 tests. Full run matches the D-020 profile.
 - 2026-12-13: PR #10 merged. Reran `build_features` from PR #11 on my data: `features.parquet` hash `d1b3e0ea…40d1` matches Achintya's. Approved PR #11; merged `main` into my log PR #12 (both sides kept). Step 2 closed.
 - 2026-12-14: reproduced D-021 checks 1 and 2 on my data and approved D-021 (PR #14 merged). Started Step 3: profiled the split and the baselines on validation and proposed D-022.
+- 2026-12-14: Achintya approved it; renumbered it D-023 because their transactions decision (PR #15) took D-022. Reviewed their D-022 on my data.
 
 ---
 
