@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-13 by Armaan
+**Last updated:** 2026-12-14 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -23,7 +23,7 @@
 
 **Now:** Step 2 closed (2026-12-13). Step 3 (`src/mining/transactions.py`) not started: blocked until the BTS spot-check (D-018) is merged.
 **Next:** Step 3: propose the transaction decisions (dominant-cause tie-break, bin edges, training-period-only mining, gust NaN), then `src/mining/transactions.py`.
-**Waiting on:** Armaan's BTS spot-check (D-018), which must be merged before Step 3 starts.
+**Waiting on:** approval of D-021 (replaces the transtats spot-check with full-data time checks; lifts the D-018 gate on Step 3).
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -50,6 +50,7 @@
 - 2026-12-13: reviewed Armaan's PR #10 (flight features): matches D-012 and D-020; 235 tests pass with both branches combined; full assembly with his real `flight_features` 210 s, 5.7 GB, and his flight block hash matches. `build_features` now also logs his `flight_features` logger. Approved; waiting for PR #10 on `main` for the real run.
 - 2026-12-13: merged `main` (PR #10) into `s2-weather-features` (conflicts in decisions.md and test_log.md kept both sides; D-019 before D-020); 235 tests pass. Ran `build_features`: 11,951,549 x 61, schema-valid, hash `d1b3e0ea…40d1`, missing share per feature logged. Moved Step 2 to review.
 - 2026-12-13: Armaan's rerun matched the `features.parquet` hash and he approved PR #11; merged it, then approved his log PR #12. 235 tests pass on `main` (`9bdecb5`). Closed Step 2. Step 3 waits for the BTS spot-check (D-018).
+- 2026-12-14: transtats still down. Checked the UTC conversion on the full data instead: every `flights_all` row converts back to its raw local times (2,078 exceptions, all explained by D-016), block time matches BTS `CRSElapsedTime` for 99.997% of `flights_clean`, and the 5 D-018 flights match. Proposed D-021: these checks replace the spot-check. Approved it myself.
 
 ---
 
