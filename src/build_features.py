@@ -93,10 +93,13 @@ def _setup_logging() -> str:
     os.makedirs(LOG_DIR, exist_ok=True)
     path = os.path.join(LOG_DIR, f"build_features_{datetime.now():%Y%m%d-%H%M}.log")
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
-    log.setLevel(logging.INFO)
-    for h in (logging.FileHandler(path), logging.StreamHandler(sys.stdout)):
+    handlers = (logging.FileHandler(path), logging.StreamHandler(sys.stdout))
+    for h in handlers:
         h.setFormatter(fmt)
-        log.addHandler(h)
+    for logger in (log, logging.getLogger("flight_features")):  # also capture Armaan's prev_leg_status shares
+        logger.setLevel(logging.INFO)
+        for h in handlers:
+            logger.addHandler(h)
     return path
 
 
