@@ -39,6 +39,7 @@
 | 2026-12-13 | Achintya | 2 | `python -m pytest -q` | 235 passed | On `s2-weather-features` after merging `origin/main` @ e6dfcbe (PR #10, flight features). Conflicts in decisions.md and test_log.md resolved by keeping both sides. 1 warning (urllib3/LibreSSL) |
 | 2026-12-13 | Armaan | 2 | `python -m pytest -q` and `python -m src.build_features` on `origin/s2-weather-features` @ cfd1a3a (PR #11 with main merged in; scratch copy, Armaan's data) | 235 passed; match | Cross-machine check of features.parquet: 11,951,549 x 61, schema-valid; content hash d1b3e0ea09c37d9b63bfd794b8cbc9bd3119543b962ef326a8b4483cd61040d1 (= Achintya's). 153 s, 5.9 GB peak. arr_del15 rate 0.2346. prev_leg_status shares as in D-020. 1 warning (urllib3/LibreSSL). Python 3.9.6 |
 | 2026-12-13 | Armaan | 2 | `python -m pytest -q` | 235 passed | On `s2-armaan-log` after merging `origin/main` (PR #11). 1 warning (urllib3/LibreSSL). Python 3.9.6 |
+| 2026-12-13 | Achintya | 2 | `python -m pytest -q` | 235 passed | On `main` @ 9bdecb5 after merging PR #11 (weather, holidays, build_features) and PR #12 (Armaan's log). Final check before closing Step 2. 1 warning (urllib3/LibreSSL) |
 
 ## Reproducibility targets (from the proposal)
 
