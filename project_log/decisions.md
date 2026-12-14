@@ -294,7 +294,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-13) [x] Armaan (2026-12-13)
 
 ### D-021: Replace the transtats spot-check with full-data time checks
-- **Status:** PROPOSED (2026-12-14, Achintya)
+- **Status:** APPROVED (2026-12-14)
 - **Situation:** transtats.bts.gov has not responded since 2026-12-13 (still down on 2026-12-14 from Achintya's network, while bts.gov itself responds). D-018 blocks Step 3 until Armaan's 5-flight spot-check is merged, and the deadline is close.
 - **What the spot-check guards against (D-018):** a systematic error in turning BTS local times into UTC (wrong day, wrong zone, a clock-change slip) that both machines would reproduce. Transtats shows the same BTS records we downloaded, so the spot-check tests our conversion, not BTS itself.
 - **Evidence (2026-12-14, Achintya, `main` @ d51fc1a, scratch scripts, nothing written):**
@@ -309,4 +309,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Keep waiting: Step 3 stays blocked for an unknown time.
   - An independent flight-history source (airline status history or a flight-tracking archive) for the 5 flights: slower, and it checks 5 flights instead of all of them.
   - Drop the check with nothing in its place.
-- **Approved by:** [x] Achintya (2026-12-14) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14; checks 1 and 2 reproduced on Armaan's data: 0 departure and 8 arrival round-trip mismatches with DJT mapped to PBI, 358 block-time differences, 157 at ±60 min)
