@@ -310,3 +310,36 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - An independent flight-history source (airline status history or a flight-tracking archive) for the 5 flights: slower, and it checks 5 flights instead of all of them.
   - Drop the check with nothing in its place.
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14; checks 1 and 2 reproduced on Armaan's data: 0 departure and 8 arrival round-trip mismatches with DJT mapped to PBI, 358 block-time differences, 157 at ±60 min)
+
+### D-022: Split, baselines and evaluation (`src/model/`)
+- **Status:** PROPOSED (2026-12-14, Armaan)
+- **Evidence (2026-12-14, Armaan, `main` @ c1db5b8, `features.parquet` hash `d1b3e0ea…40d1`, scratch script, nothing written):**
+  - Split sizes by `flight_date`: train 8,973,521 (delay rate 22.9%), validation 1,430,251 (22.5%), test 1,547,777. Total 11,951,549, so no row is left out. The profile also printed the test delay rate (27.6%, summer). Nothing else was computed on test.
+  - Validation delay rate by `prev_leg_status`: not_departed 64.8%, in_air_dep_late 47.7%, no_prev_leg 27.3%, arrived_late 16.6%, in_air_dep_on_time 15.1%, arrived_on_time 13.1%. Train is within 3 points for every status.
+  - Validation scores of the baselines (binary predictions as the score):
+    | Baseline | F1 | PR-AUC | ROC-AUC | Predicted delayed |
+    |---|---|---|---|---|
+    | Always on time | 0.000 | 0.225 (= delay rate) | 0.500 | 0% |
+    | Previous leg late (D-012: arrived_late or in_air_dep_late) | 0.286 | 0.260 | 0.560 | 13.8% |
+    | Variant: also counts not_departed | 0.446 | 0.328 | 0.643 | 20.6% |
+  - `dep_hour_local` 2–4 has 1–2 validation flights per hour, and hour 1 has 424.
+- **Proposal:**
+  1. **Split (`split.py`).** Uses the local `flight_date` (D-005). Train: 2024-01-01 – 2025-12-31. Validation: 2026-01-01 – 2026-04-30. Test: 2026-05-01 – 2026-08-31. All bounds are inclusive and there is no gap. A gap is not needed, because no feature uses past delay rates (D-020) and every feature is gated by `cutoff_ts`. `split.py` adds a `split` label in memory and writes no new files. Copies of the 6 GB table are not stored. The test rows load only with an explicit `include_test=True`, so the test set can't be scored by accident before the end.
+  2. **Baselines (`baselines.py`).**
+     - "Always on time" predicts 0.
+     - "Previous leg late" follows D-012: it predicts 1 for `arrived_late` or `in_air_dep_late`, and 0 for everything else, including `not_departed` and `no_prev_leg`.
+     - The `not_departed` variant is logged next to it for information only. It is not a third official baseline. It shows how much the previous-leg status alone already gives the models.
+     - Baselines have no threshold. Their 0/1 prediction is also the score for PR-AUC and ROC-AUC.
+  3. **Metrics (`evaluate.py`).** The positive class is `arr_del15 = 1`. PR-AUC is scikit-learn's `average_precision_score` (step-wise, not trapezoidal). ROC-AUC is `roc_auc_score`. F1 is computed at the chosen threshold, and the result is 0 when nothing is predicted positive. A group with only one class gets NaN for both AUCs.
+  4. **Threshold.** The threshold maximises F1 on validation over the candidate thresholds from `precision_recall_curve`. If there is a tie, the highest threshold wins. The threshold is then fixed for train and test.
+  5. **`per_group_report(df, group_col, min_n=1000)`.** One row per group: n, delay rate, F1 at the fixed threshold, PR-AUC and ROC-AUC, sorted by group. Groups with fewer than `min_n` flights are dropped, and their count is logged (for example, hours 1–4).
+     - Groups: `carrier`, `origin`, `dep_hour_local`, and `season` from `month`. The seasons are meteorological: Dec–Feb winter, Mar–May spring, Jun–Aug summer, Sep–Nov fall. Achintya's `Season=` item should use the same definition.
+     - The test period only has May (spring) and Jun–Aug (summer). The report will say that.
+  6. **Learning-curve helper.** The model is trained on nested random subsamples of train: 5%, 10%, 25%, 50% and 100%, with seed 6220. Each larger subsample contains the smaller ones. For each subsample, it reports train and validation PR-AUC, F1 and ROC-AUC. Random rather than chronological subsamples keep the effect of size separate from seasonal drift. This helper is used from Step 5; Step 3 only tests it.
+  7. **Output.** The baseline run writes `logs/baselines_<YYYYmmdd-HHMM>.log` with the scores above, plus a one-line summary in `progress.md`. No new data files.
+- **Alternatives:**
+  - Write split parquets: faster to reload, but triples the disk use and adds files to keep in sync.
+  - Make the `not_departed` variant the official second baseline: a stronger bar, but it changes D-012.
+  - Choose the threshold for a target precision or recall instead of maximum F1: F1 is our headline metric (D-006).
+  - Chronological learning curves: they mix the size effect with drift.
+- **Approved by:** [ ] Achintya [x] Armaan (2026-12-14)
