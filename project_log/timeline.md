@@ -8,11 +8,12 @@
 
 ---
 
-## Current step: Step 2 (Features)
+## Current step: Step 3 (Prep)
 
-**Exit gate:** `data/features/features.parquet` built by `src/build_features.py` and schema-valid · every time-varying feature (weather, previous leg, congestion) has a leakage test that injects a record after `cutoff_ts` and shows it isn't used · no never-feature columns in the output · missing-value share per feature logged · `pytest` green
-**Open decisions for this step (to be proposed):** final feature list · whether to use destination weather · `prev_leg_status` categories · historical route/carrier delay rates (training period only, if used)
-**Carried over from Step 1 (D-018):** Armaan's 5-flight BTS spot-check on `s1-bts-spotcheck`, due before Step 3 starts. A mismatch is a Step 1 bug: fix, rerun, both recompare the flights content hashes, rebuild Step 2 outputs.
+**Blocked until:** Armaan's 5-flight BTS spot-check (D-018) is merged. transtats.bts.gov was still unreachable on 2026-12-13. A mismatch is a Step 1 bug: fix, rerun, both recompare the flights content hashes, rebuild Step 2 outputs (`features.parquet`).
+**Exit gate:** baselines' validation scores logged · `src/model/evaluate.py` has unit tests on a tiny hand-checked example · transaction count matches the number of delayed flights · item distribution logged · `pytest` green
+**Open decisions for this step (to be proposed):** tie-break for the dominant delay cause · bin edges · whether rules are mined on the training period only (plan: yes, then check stability on 2026) · gust NaN means "no gust" (D-019 note): fill with 0 or flag in the transactions
+**Step 2 closed:** 2026-12-13 (PRs #10 flight features, #11 weather, holidays and `build_features`, #12 log merged to `main`; D-019 and D-020 approved). Exit gate met: `data/features/features.parquet` 11,951,549 x 61, schema-valid, no never-feature columns, content hash `d1b3e0ea…40d1` reproduced on both machines; leakage tests for weather, the assembly, previous leg and congestion; missing share per feature logged; 235 tests pass. Step 2 decisions: feature list (D-019, D-020), destination weather used (D-019), `prev_leg_status` categories unchanged (D-020), no historical delay rates in v1 (D-020).
 **Step 1 closed:** 2026-12-13 (PRs #3 weather and #4 flights merged to `main`; D-015 to D-018 approved). Exit gate met: `flights_all` 18,809,410, `flights_clean` 11,951,549 (12,185,464 top-30 flights minus exclusions, logged), `weather_hourly` 701,550 rows, one per airport-hour (1,047,026 raw weather records in window under D-015, not 1,100,569), 158 tests pass. Both outputs reproduced on both machines (same content hashes).
 **Step 0 closed:** 2026-12-10 (PR #1 merged to `main`; D-010 to D-014 approved)
 
@@ -20,9 +21,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 2 in review: PR #11 (`s2-weather-features`) has the weather and holiday features (D-019) and `src/build_features.py`. Full run done: `features.parquet` 11,951,549 x 61, hash `d1b3e0ea…40d1`.
-**Next:** `src/build_features.py` with Armaan, then Step 3.
-**Waiting on:** Armaan's rerun of `build_features` (hash comparison) and his approval of PR #11. The BTS spot-check (D-018) is due before Step 3.
+**Now:** Step 2 closed (2026-12-13). Step 3 (`src/mining/transactions.py`) not started: blocked until the BTS spot-check (D-018) is merged.
+**Next:** Step 3: propose the transaction decisions (dominant-cause tie-break, bin edges, training-period-only mining, gust NaN), then `src/mining/transactions.py`.
+**Waiting on:** Armaan's BTS spot-check (D-018), which must be merged before Step 3 starts.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -48,6 +49,7 @@
 - 2026-12-13: pushed the weather and holiday features to PR #11 (draft): `src/weather/features.py`, the schema change, 191 tests pass; full-data dry run 9 s, 4.6 GB. Armaan reviewed the schema change and agreed the `build_features.py` interface. Wrote `src/build_features.py` and its tests with a stub flight function: 204 tests pass; full-data dry run with the stub 56 s, 5.7 GB.
 - 2026-12-13: reviewed Armaan's PR #10 (flight features): matches D-012 and D-020; 235 tests pass with both branches combined; full assembly with his real `flight_features` 210 s, 5.7 GB, and his flight block hash matches. `build_features` now also logs his `flight_features` logger. Approved; waiting for PR #10 on `main` for the real run.
 - 2026-12-13: merged `main` (PR #10) into `s2-weather-features` (conflicts in decisions.md and test_log.md kept both sides; D-019 before D-020); 235 tests pass. Ran `build_features`: 11,951,549 x 61, schema-valid, hash `d1b3e0ea…40d1`, missing share per feature logged. Moved Step 2 to review.
+- 2026-12-13: Armaan's rerun matched the `features.parquet` hash and he approved PR #11; merged it, then approved his log PR #12. 235 tests pass on `main` (`9bdecb5`). Closed Step 2. Step 3 waits for the BTS spot-check (D-018).
 
 ---
 
@@ -80,7 +82,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 |---|---|---|---|---|
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
-| 2. Features | Nov 24 – 27 | 👀 | ⬜ | |
+| 2. Features | Nov 24 – 27 | ✅ | ⬜ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
