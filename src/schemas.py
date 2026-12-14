@@ -200,19 +200,32 @@ WEATHER_HOURLY = Schema(
 # ---------------------------------------------------------------------------
 
 def _wx_feature_block(prefix: str) -> Tuple[Column, ...]:
-    """Weather at the latest hour_end_utc <= cutoff_ts, plus 3h totals ending at cutoff_ts."""
-    cols = [
-        Column(f"{prefix}_{c.name}", c.dtype, True, "feature", f"{prefix}: {c.description}")
-        for c in WEATHER_VALUE_COLUMNS
-    ]
+    """Weather from the latest hour_end_utc <= cutoff_ts, plus 3h totals over the hours ending then (D-019)."""
+    cols = []
+    for c in WEATHER_VALUE_COLUMNS:
+        if c.name == "wind_dir_deg":
+            # D-019 item 5: a circular value enters as sin/cos so that 359 and 1 degrees are close.
+            cols += [
+                Column(f"{prefix}_wind_dir_sin", "float64", True, "feature",
+                       f"{prefix}: sin of HourlyWindDirection; NaN for VRB or calm"),
+                Column(f"{prefix}_wind_dir_cos", "float64", True, "feature",
+                       f"{prefix}: cos of HourlyWindDirection; NaN for VRB or calm"),
+            ]
+        else:
+            cols.append(Column(f"{prefix}_{c.name}", c.dtype, True, "feature", f"{prefix}: {c.description}"))
     cols += [
-        Column(f"{prefix}_precip_3h_mm", "float64", True, "feature", f"{prefix}: precipitation (mm) in the 3h ending at cutoff_ts"),
-        Column(f"{prefix}_snow_hours_3h", "Int8", True, "feature", f"{prefix}: hours with snow in the 3h ending at cutoff_ts"),
-        Column(f"{prefix}_wx_missing", "boolean", False, "feature", f"{prefix}: no usable weather at cutoff_ts"
-               + (". Also true when the destination is outside the top 30 (no station; ~44% of flights), "
-                  "so it mixes 'not covered' with 'station gap'. Splitting the two is a Step 2 decision"
-                  if prefix == "dest" else "")),
+        Column(f"{prefix}_precip_3h_mm", "float64", True, "feature",
+               f"{prefix}: precip_mm summed over the 3 hours ending at the joined hour; NaN if any is missing"),
+        Column(f"{prefix}_snow_hours_3h", "Int8", True, "feature",
+               f"{prefix}: hours with wx_snow among those 3 hours; NaN if any is missing"),
     ]
+    if prefix == "dest":
+        # D-019 item 4: coverage is separate from station gaps.
+        cols.append(Column("dest_wx_covered", "boolean", False, "feature",
+                           "dest: destination is a top-30 airport (has a weather station); ~56% of flights"))
+    cols.append(Column(f"{prefix}_wx_missing", "boolean", False, "feature",
+                       f"{prefix}: no usable weather at cutoff_ts"
+                       + (" (covered destinations only; false when dest_wx_covered is false)" if prefix == "dest" else "")))
     return tuple(cols)
 
 
