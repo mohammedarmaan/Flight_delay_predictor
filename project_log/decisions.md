@@ -233,7 +233,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-13, revision 1) [x] Armaan (2026-12-13, revision 1)
 
 ### D-019: Weather and holiday features (`src/weather/features.py`)
-- **Status:** PROPOSED (2026-12-13, Achintya)
+- **Status:** APPROVED (2026-12-13)
 - **Evidence (2026-12-13, Achintya):** profiled `weather_hourly` (701,550 rows) and `flights_clean` (11,951,549 rows, rebuilt from `main`, content hash `8108b4bc…` as before).
   - 55.66% of flights go to a top-30 destination (delay rate 23.97%); 44.34% don't (22.81%).
   - Under 1% of hours are missing for any weather value, except gust (84% NaN: no gust reported) and wind direction (13.5% NaN: calm or variable).
@@ -256,4 +256,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (1) Join on raw reports instead of hourly rows: fresher weather for ~17% of flights, but a second weather table and a new decision on D-015.
   - (3) Leave destination weather out: simpler, but loses weather at the 55.66% of destinations we cover.
   - (5) Keep degrees: fine for LightGBM, misleading for logistic regression.
-- **Approved by:** [x] Achintya (2026-12-13) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-13) [x] Armaan (2026-12-13; notes: item 7 should name the input columns and keep row order; gust NaN means "no gust", to be handled in Step 3)
