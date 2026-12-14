@@ -23,7 +23,7 @@
 
 **Now:** Step 3. D-021 (approved 2026-12-14) replaced the transtats spot-check, so the D-018 gate on Step 3 is lifted. Proposed D-022 (transactions); no code until it's approved.
 **Next:** `src/mining/transactions.py` and its tests per D-022, then `data/mining/transactions.parquet`.
-**Waiting on:** approval of D-022.
+**Waiting on:** approval of D-022 revision 1 (both).
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -52,6 +52,7 @@
 - 2026-12-13: Armaan's rerun matched the `features.parquet` hash and he approved PR #11; merged it, then approved his log PR #12. 235 tests pass on `main` (`9bdecb5`). Closed Step 2. Step 3 waits for the BTS spot-check (D-018).
 - 2026-12-14: transtats still down. Checked the UTC conversion on the full data instead: every `flights_all` row converts back to its raw local times (2,078 exceptions, all explained by D-016), block time matches BTS `CRSElapsedTime` for 99.997% of `flights_clean`, and the 5 D-018 flights match. Proposed D-021: these checks replace the spot-check. Approved it myself.
 - 2026-12-14: D-021 approved by both (Armaan reproduced the checks) and merged (PR #14); Step 3 unblocked. Profiled the transactions (weather at the scheduled times vs the cutoff, previous leg at the cutoff vs departure, bins) and proposed D-022.
+- 2026-12-14: reviewed and approved Armaan's D-023 (split, baselines, evaluation; proposed as D-022, renumbered). Armaan's review of my D-022 found 90 delayed flights with no usable cause (3 null, 87 all zero); reproduced it and wrote revision 1 with `Cause=Unknown`. Approvals reset.
 
 ---
 
