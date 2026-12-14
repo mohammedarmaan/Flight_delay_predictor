@@ -20,9 +20,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 2 on `s2-weather-features` (draft PR #11): weather and holiday features done (D-019). `src/build_features.py` written against the agreed interface and tested with a stub; waiting for Armaan's `flight_features` to do the full run.
+**Now:** Step 2 on `s2-weather-features` (draft PR #11): weather and holiday features done (D-019). `src/build_features.py` written against the agreed interface and tested with a stub and with Armaan's real `flight_features` (PR #10, approved). Real run once PR #10 is on `main`.
 **Next:** `src/build_features.py` with Armaan, then Step 3.
-**Waiting on:** Armaan's `src/flights/features.py` (`flight_features(flights_clean, flights_all)` and `FLIGHTS_ALL_COLUMNS`, PR #10) for the full `build_features` run and hash comparison. The BTS spot-check (D-018) is due before Step 3.
+**Waiting on:** PR #10 (flight features, reviewed and approved) merged to `main`, then the real `build_features` run and hash comparison. The BTS spot-check (D-018) is due before Step 3.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -46,6 +46,7 @@
 - 2026-12-13: started Step 2. Rebuilt `flights_all` and `flights_clean` from `main` (same content hashes), profiled them with `weather_hourly`, and proposed D-019 (origin and destination weather at the cutoff, 3h totals, `dest_wx_covered`, wind direction as sin/cos, holidays). Approved it myself.
 - 2026-12-13: D-019 approved by both (Armaan's notes: item 7 names the input columns and keeps row order, now added; gust NaN means "no gust", for Step 3 transactions). We both used D-019, so Armaan renumbered his flight features to D-020; I approved D-020.
 - 2026-12-13: pushed the weather and holiday features to PR #11 (draft): `src/weather/features.py`, the schema change, 191 tests pass; full-data dry run 9 s, 4.6 GB. Armaan reviewed the schema change and agreed the `build_features.py` interface. Wrote `src/build_features.py` and its tests with a stub flight function: 204 tests pass; full-data dry run with the stub 56 s, 5.7 GB.
+- 2026-12-13: reviewed Armaan's PR #10 (flight features): matches D-012 and D-020; 235 tests pass with both branches combined; full assembly with his real `flight_features` 210 s, 5.7 GB, and his flight block hash matches. `build_features` now also logs his `flight_features` logger. Approved; waiting for PR #10 on `main` for the real run.
 
 ---
 
