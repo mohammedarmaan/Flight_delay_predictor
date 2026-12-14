@@ -232,8 +232,8 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Alternative:** keep Step 1 open and wait for the site. Step 2 can't start until then.
 - **Approved by:** [x] Achintya (2026-12-13, revision 1) [x] Armaan (2026-12-13, revision 1)
 
-### D-019: Flight features (`src/flights/features.py`)
-- **Status:** PROPOSED (2026-12-13, Armaan)
+### D-020: Flight features (`src/flights/features.py`)
+- **Status:** APPROVED (2026-12-13; proposed by Armaan as D-019, renumbered because Achintya's weather and holiday features took D-019)
 - **Scope:** Armaan's half of the Step 2 decisions: the flight columns of the feature list, the `prev_leg_status` categories, congestion counts, and historical delay rates. Destination weather and the weather/holiday columns are Achintya's. Columns, types and roles are already in `FEATURES` (D-014); this decision only adds rules and changes no schema.
 - **Evidence (profiled 2026-12-13 on `flights_all` / `flights_clean`):**
   - D-012 linking as written: 90.8% of `flights_clean` rows find a previous leg. `prev_leg_status` shares and the `ArrDel15` rate in each:
@@ -265,4 +265,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - Previous leg: moving its actual arrival, or actual departure, to one minute after `cutoff_ts` changes its status and known delay. Moving it to exactly `cutoff_ts` keeps it.
      - Congestion: changing another flight's cancellation flag or actual times leaves both counts unchanged.
      - A test that no never-feature column appears in the output.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-13) [x] Armaan (2026-12-13)
