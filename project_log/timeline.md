@@ -48,9 +48,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 1 closed (2026-12-13). Starting Step 2: flight features (previous leg, congestion, calendar), beginning with the Step 2 decisions (final feature list, `prev_leg_status` categories, historical delay rates).
+**Now:** Step 2 flight features in review: PR #10 (`s2-flight-features`), `src/flights/features.py` per D-020. 189 tests pass; full run 113 s, 5.4 GB.
 **Next:** `src/build_features.py` with Achintya, then Step 3 (split and baselines).
-**Waiting on:** transtats.bts.gov to come back for the 5-flight spot-check (D-018, due before Step 3)
+**Waiting on:** Achintya's review of PR #10 and the full `build_features.py` run (content hash to compare); transtats.bts.gov to come back for the 5-flight spot-check (D-018, due before Step 3)
 **Achintya is waiting on me for:** the BTS spot-check before Step 3 (D-018)
 
 **Log**
@@ -61,6 +61,9 @@
 - 2026-12-12: approved D-015 revisions 3 and 4 (wind-group counts checked: 79,519 / 73,517). Proposed D-016 (flights cleaning); revision 1 approved by both. Wrote `src/flights/clean.py` and `src/utils/airports.py` with tests (112 passed). The first full run stopped on one row with no flight number, so I proposed D-017.
 - 2026-12-13: D-017 approved by both (option a: drop the row). Full run: `flights_all` 18,809,410, `flights_clean` 11,951,549. 113 tests pass. Reran Achintya's weather `clean.py` on my data: all counts, wind-group counts and content hash match. Approved PR #3 and PR #5, opened PR #4, merged `main` into `s1-flights-clean`. BTS spot-check pending (site down).
 - 2026-12-13: transtats.bts.gov still down. Reviewed D-018 (asked for the 5 flights and a hash recheck after any fix, both added in revision 1) and approved it. Approved PR #8 and PR #9. Step 1 closed.
+- 2026-12-13: profiled the previous-leg and congestion features on the full data and proposed D-020 (flight features; first numbered D-019, renumbered because Achintya's weather-features decision took D-019).
+- 2026-12-13: D-020 approved by both.
+- 2026-12-13: reviewed and approved D-019 (Achintya's weather and holiday features) and checked PR #11 (schema change OK, 191 tests pass). Wrote `src/flights/features.py` (`flight_features`, `FLIGHTS_ALL_COLUMNS`) and 31 tests. Full run matches the D-020 profile.
 
 ---
 
