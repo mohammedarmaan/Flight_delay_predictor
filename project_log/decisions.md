@@ -312,7 +312,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14; checks 1 and 2 reproduced on Armaan's data: 0 departure and 8 arrival round-trip mismatches with DJT mapped to PBI, 358 block-time differences, 157 at ±60 min)
 
 ### D-022: Transactions for rule mining (`src/mining/transactions.py`)
-- **Status:** PROPOSED (2026-12-14, Achintya)
+- **Status:** APPROVED (2026-12-14, revision 1)
 - **Scope:** Achintya's Step 3 decisions from `plan.md`: dominant-cause tie-break, bin edges, mining period. Also when the time-varying items are measured, and how missing weather is handled (Armaan's D-019 note on gust). No schema change: `TRANSACTIONS` already has the flight key, `items`, `cause` and `severity`.
 - **Evidence (2026-12-14, Achintya, `main`, scratch scripts, nothing written):**
   - Delayed flights (`arr_del15` = 1): 2,803,339 (train 2,054,055, validation 321,692, test 427,592).
@@ -352,7 +352,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (6) Also `PrevLeg=OnTime` and `PrevLeg=None`: informative (on time lifts `Cause=NAS` to 1.49) but in 46% and 11% of transactions, which multiplies the itemsets FP-Growth has to count. Can be added in Step 4 if wanted.
   - (7) Mine on all of 2024–2026: more data, but the test months would be used before Step 5.
 - **Revision 1 (2026-12-14, after Armaan's review):** adds `Cause=Unknown` for the 90 flights without a usable cause, and corrects the evidence line that said the cause minutes always sum to `arr_delay_min`. Approvals reset.
-- **Approved by:** [x] Achintya (2026-12-14, revision 1) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-14, revision 1) [x] Armaan (2026-12-14, revision 1; counts reproduced on Armaan's data: 90 without a usable cause, 12 train / 17 validation / 61 test)
 
 ### D-023: Split, baselines and evaluation (`src/model/`)
 - **Number:** proposed as D-022 and renumbered on 2026-12-14, because Achintya's transactions decision (PR #15) took D-022 first. Content and approvals are unchanged.
