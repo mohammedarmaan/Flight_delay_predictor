@@ -20,9 +20,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 2 on `s2-weather-features` (draft PR #11): weather and holiday features done (D-019). `src/build_features.py` written against the agreed interface and tested with a stub and with Armaan's real `flight_features` (PR #10, approved). Real run once PR #10 is on `main`.
+**Now:** Step 2 in review: PR #11 (`s2-weather-features`) has the weather and holiday features (D-019) and `src/build_features.py`. Full run done: `features.parquet` 11,951,549 x 61, hash `d1b3e0ea…40d1`.
 **Next:** `src/build_features.py` with Armaan, then Step 3.
-**Waiting on:** PR #10 (flight features, reviewed and approved) merged to `main`, then the real `build_features` run and hash comparison. The BTS spot-check (D-018) is due before Step 3.
+**Waiting on:** Armaan's rerun of `build_features` (hash comparison) and his approval of PR #11. The BTS spot-check (D-018) is due before Step 3.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -47,6 +47,7 @@
 - 2026-12-13: D-019 approved by both (Armaan's notes: item 7 names the input columns and keeps row order, now added; gust NaN means "no gust", for Step 3 transactions). We both used D-019, so Armaan renumbered his flight features to D-020; I approved D-020.
 - 2026-12-13: pushed the weather and holiday features to PR #11 (draft): `src/weather/features.py`, the schema change, 191 tests pass; full-data dry run 9 s, 4.6 GB. Armaan reviewed the schema change and agreed the `build_features.py` interface. Wrote `src/build_features.py` and its tests with a stub flight function: 204 tests pass; full-data dry run with the stub 56 s, 5.7 GB.
 - 2026-12-13: reviewed Armaan's PR #10 (flight features): matches D-012 and D-020; 235 tests pass with both branches combined; full assembly with his real `flight_features` 210 s, 5.7 GB, and his flight block hash matches. `build_features` now also logs his `flight_features` logger. Approved; waiting for PR #10 on `main` for the real run.
+- 2026-12-13: merged `main` (PR #10) into `s2-weather-features` (conflicts in decisions.md and test_log.md kept both sides; D-019 before D-020); 235 tests pass. Ran `build_features`: 11,951,549 x 61, schema-valid, hash `d1b3e0ea…40d1`, missing share per feature logged. Moved Step 2 to review.
 
 ---
 
@@ -79,7 +80,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 |---|---|---|---|---|
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
-| 2. Features | Nov 24 – 27 | 🔄 | ⬜ | |
+| 2. Features | Nov 24 – 27 | 👀 | ⬜ | |
 | 3. Prep | Nov 27 – 30 | ⬜ | ⬜ | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
