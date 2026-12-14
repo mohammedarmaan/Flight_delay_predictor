@@ -311,6 +311,49 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Drop the check with nothing in its place.
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14; checks 1 and 2 reproduced on Armaan's data: 0 departure and 8 arrival round-trip mismatches with DJT mapped to PBI, 358 block-time differences, 157 at ±60 min)
 
+### D-022: Transactions for rule mining (`src/mining/transactions.py`)
+- **Status:** APPROVED (2026-12-14, revision 1)
+- **Scope:** Achintya's Step 3 decisions from `plan.md`: dominant-cause tie-break, bin edges, mining period. Also when the time-varying items are measured, and how missing weather is handled (Armaan's D-019 note on gust). No schema change: `TRANSACTIONS` already has the flight key, `items`, `cause` and `severity`.
+- **Evidence (2026-12-14, Achintya, `main`, scratch scripts, nothing written):**
+  - Delayed flights (`arr_del15` = 1): 2,803,339 (train 2,054,055, validation 321,692, test 427,592).
+  - Delay-cause minutes sum to `arr_delay_min` for every delayed flight except 90 (found by Armaan in his review, reproduced on Achintya's data): 3 have all five cause columns null, and 87 have all five at 0 with delays of 63–813 min. The 90 are 12 in train, 17 in validation and 61 in test, mostly Nov 2025 and Mar–Aug 2026. Dominant cause (excluding the 90): late aircraft 38.6%, carrier 31.6%, NAS 26.1%, weather 3.5%, security 0.2%. Ties for the most minutes: 19,463 (0.69%), mostly carrier + late aircraft (7,294), carrier + NAS (6,204), NAS + late aircraft (4,557). Counting the 87 all-zero flights as ties gives Armaan's 19,550.
+  - Severity: 15–59 min 64.0%, 60–179 29.4%, 180+ 6.6%. Exactly 60 min: 17,757 flights; exactly 180: 2,166.
+  - **Weather timing** (training-period delayed flights, origin weather; lift for `Cause=Weather`, base rate 3.5%):
+
+    | Item | Support at cutoff | Lift at cutoff | Support at sched. departure | Lift at sched. departure |
+    |---|---|---|---|---|
+    | Thunder | 2.05% | 3.79 | 2.54% | 8.06 |
+    | Rain | 7.59% | 1.79 | 7.96% | 2.73 |
+    | Low visibility (< 4.8 km) | 4.32% | 2.14 | 4.13% | 2.72 |
+    | High wind (≥ 10.3 m/s) | 2.47% | 1.13 | 2.56% | 1.46 |
+
+    Destination weather at the scheduled arrival goes with NAS (air traffic control) delays: thunder lift 2.33, low visibility 1.91, snow 1.65 for `Cause=NAS`.
+  - **Previous-leg timing** (Armaan's `flight_features`, unchanged, called a second time with `cutoff_ts` = `sched_dep_utc`): `PrevLeg=Late` has lift 1.49 for `Cause=LateAircraft` at the cutoff and 1.71 at departure. At departure it is close to the BTS definition of a late-aircraft delay. At the cutoff, `PrevLeg=NotDeparted` covers 20.2% of delayed flights (69.4% late aircraft); at departure it shrinks to 2.5%.
+  - Bins (all delayed flights): DepHour Morning 26.0%, Afternoon 31.3%, Evening 37.8%, Night 4.9%; Dist Short 27.7%, Medium 56.8%, Long 15.6%; Season (training) Summer 32.2%, Spring 25.7%, Winter 22.5%, Fall 19.5%. 15 carriers.
+- **Proposal:**
+  1. **One transaction per delayed flight in `flights_clean`, all periods** (2,803,339), sorted per `TRANSACTIONS`. Mining filters by `flight_date` (item 7).
+  2. **`cause`:** `Cause=<the delay-cause column with the most minutes>`: `Carrier`, `Weather`, `NAS`, `Security`, `LateAircraft`. Ties go to the first in BTS column order (carrier, weather, NAS, security, late aircraft). `Cause=Unknown` when all five columns are null or all are 0 (90 flights); these stay in the transactions, so the count still equals the number of delayed flights. Both counts (ties, unknown) are logged. With 12 training transactions, `Cause=Unknown` is far below any support threshold, so it cannot produce rules.
+  3. **`severity`:** `Severity=15-60` for 15 ≤ `arr_delay_min` < 60, `Severity=60-180` for 60 ≤ … < 180, `Severity=180+` for ≥ 180. A value on an edge goes to the higher band.
+  4. **Schedule and route items** (from `features.parquet`): `Carrier=<code>`, `Origin=<code>`; `Season=` Winter (Dec–Feb), Spring (Mar–May), Summer (Jun–Aug), Fall (Sep–Nov) from the local `flight_date`; `DepHour=` Morning 05–11, Afternoon 12–16, Evening 17–21, Night 22–04 from `dep_hour_local`; `Dist=` Short < 500 mi, Medium 500–1,499, Long ≥ 1,500.
+  5. **Weather items, at the scheduled times.** Origin weather from the hour at or before the scheduled departure; destination weather from the hour at or before the scheduled arrival (top-30 destinations only). Both use `weather_features` from D-019 with the timestamp swapped, so the hour join and missing-data rules are the same. Mining describes what happened and its items are never model inputs, so the cutoff rule for features (CLAUDE.md rule 5) does not apply. These are weather reports, not post-departure flight fields; the only post-departure fields used are the delay-cause columns and `arr_delay_min`, for the consequents (as `plan.md` and the schema intend).
+     - Origin: `Wx=Snow`, `Wx=Rain`, `Wx=Thunder` (the weather flags), `Wx=LowVis` (visibility < 4.8 km, i.e. 3 miles), `Wind=High` (sustained ≥ 10.3 m/s, i.e. 20 kt, or gust ≥ 15.4 m/s, i.e. 30 kt).
+     - Destination: the same five as `DestWx=Snow`, `DestWx=Rain`, `DestWx=Thunder`, `DestWx=LowVis`, `DestWind=High`.
+     - Fog and freezing get no item: fog overlaps low visibility, and freezing is under 0.2% of delayed flights.
+     - Missing data: a missing gust means "no gust" (Armaan's D-019 note), so it never makes `Wind=High` by itself. A missing weather hour, or a destination without a station, adds no weather items. Counts of both are logged.
+  6. **Previous-leg items, at the cutoff** (from `features.parquet`, D-012): `PrevLeg=Late` (`arrived_late` or `in_air_dep_late`, the same as Armaan's baseline) and `PrevLeg=NotDeparted`. At the cutoff they say what was known 2 hours ahead, instead of restating the late-aircraft label.
+  7. **Mining period:** mine rules on the training period only (2024–2025, 2,054,055 transactions). Check stability on validation (Jan–Apr 2026) against Jan–Apr of 2024–2025, so a change in season is not read as a change in the rules. The test months (May–Aug 2026) are not used until Step 5.
+  8. **Logs:** transaction count (must equal the number of delayed flights), item and consequent distributions by period, tie count, `Cause=Unknown` count (null vs all-zero), missing-weather counts, and a content hash.
+  9. **Tests:** transaction count; every tie pattern; all-null and all-zero causes give `Cause=Unknown`; severity edges at 15, 60 and 180; every bin edge (hours 4/5, 11/12, 16/17, 21/22; 499/500 and 1,499/1,500 mi; Feb/Mar, May/Jun, Aug/Sep, Nov/Dec); low visibility and wind thresholds; a missing gust; a missing weather hour; an uncovered destination; weather taken at the scheduled times (a change one hour later does not show up); items sorted and unique; deterministic output.
+- **Alternatives:**
+  - (2) `Cause=Mixed` for ties: a rare sixth consequent with no clear meaning.
+  - (2) Drop the 90 flights without a usable cause: the transaction count would no longer equal the number of delayed flights (Step 3 exit gate). Or let the tie rule make the 87 all-zero flights `Cause=Carrier`: labels them with a cause the data does not support.
+  - (5) Weather at the cutoff, the same as the model features: one timing everywhere, but much weaker weather rules (thunder lift 3.79 instead of 8.06).
+  - (6) Previous leg at departure: slightly higher lift, but mostly restates the late-aircraft label.
+  - (6) Also `PrevLeg=OnTime` and `PrevLeg=None`: informative (on time lifts `Cause=NAS` to 1.49) but in 46% and 11% of transactions, which multiplies the itemsets FP-Growth has to count. Can be added in Step 4 if wanted.
+  - (7) Mine on all of 2024–2026: more data, but the test months would be used before Step 5.
+- **Revision 1 (2026-12-14, after Armaan's review):** adds `Cause=Unknown` for the 90 flights without a usable cause, and corrects the evidence line that said the cause minutes always sum to `arr_delay_min`. Approvals reset.
+- **Approved by:** [x] Achintya (2026-12-14, revision 1) [x] Armaan (2026-12-14, revision 1; counts reproduced on Armaan's data: 90 without a usable cause, 12 train / 17 validation / 61 test)
+
 ### D-023: Split, baselines and evaluation (`src/model/`)
 - **Number:** proposed as D-022 and renumbered on 2026-12-14, because Achintya's transactions decision (PR #15) took D-022 first. Content and approvals are unchanged.
 - **Status:** APPROVED (2026-12-14)
