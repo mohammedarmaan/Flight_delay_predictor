@@ -311,7 +311,8 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Drop the check with nothing in its place.
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14; checks 1 and 2 reproduced on Armaan's data: 0 departure and 8 arrival round-trip mismatches with DJT mapped to PBI, 358 block-time differences, 157 at ±60 min)
 
-### D-022: Split, baselines and evaluation (`src/model/`)
+### D-023: Split, baselines and evaluation (`src/model/`)
+- **Number:** proposed as D-022 and renumbered on 2026-12-14, because Achintya's transactions decision (PR #15) took D-022 first. Content and approvals are unchanged.
 - **Status:** APPROVED (2026-12-14)
 - **Evidence (2026-12-14, Armaan, `main` @ c1db5b8, `features.parquet` hash `d1b3e0ea…40d1`, scratch script, nothing written):**
   - Split sizes by `flight_date`: train 8,973,521 (delay rate 22.9%), validation 1,430,251 (22.5%), test 1,547,777. Total 11,951,549, so no row is left out. The profile also printed the test delay rate (27.6%, summer). Nothing else was computed on test.
