@@ -8,11 +8,12 @@
 
 ---
 
-## Current step: Step 3 (Prep)
+## Current step: Step 4 (Mining)
 
-**Blocked until:** Armaan's 5-flight BTS spot-check (D-018) is merged. transtats.bts.gov was still unreachable on 2026-12-13. A mismatch is a Step 1 bug: fix, rerun, both recompare the flights content hashes, rebuild Step 2 outputs (`features.parquet`).
-**Exit gate:** baselines' validation scores logged · `src/model/evaluate.py` has unit tests on a tiny hand-checked example · transaction count matches the number of delayed flights · item distribution logged · `pytest` green
-**Open decisions for this step (to be proposed):** tie-break for the dominant delay cause · bin edges · whether rules are mined on the training period only (plan: yes, then check stability on 2026) · gust NaN means "no gust" (D-019 note): fill with 0 or flag in the transactions
+**Exit gate:** final model beats both baselines on validation and test · train/validation gap explained (no significant over- or underfitting) · pruned rule set has a "kept vs. dropped, and why" table with 10–15 highlight rules · `pytest` green
+**Open decisions for this step (to be proposed):** final model · hyperparameter search space · minimum support and confidence · parent-rule pruning margin (D-007)
+**Carried over from Step 3:** D-023 item 5: the per-group test report says the test period has only spring and summer (Armaan, when the test set is evaluated).
+**Step 3 closed:** 2026-12-14 (PRs #14 D-021, #15 D-022, #16 D-023, #17 transactions, #18 split, baselines and evaluation merged to `main`). Exit gate met: baselines' validation scores logged and reproduced on both machines (prev_leg_late F1 0.2863 / PR-AUC 0.2600 / ROC-AUC 0.5601; always on time PR-AUC 0.2249); `evaluate.py` unit-tested on a hand-checked example; `data/mining/transactions.parquet` 2,803,339 transactions = delayed flights, content hash `31d1b5c6…df99` reproduced on both machines; item distribution logged; 359 tests pass. Step 3 decisions: full-data time checks replace the BTS spot-check (D-021); cause tie-break in BTS order, `Cause=Unknown` for 90 flights, bin edges, weather at the scheduled times, previous leg at the cutoff, mining on the training period only (D-022 rev 1); split, baselines, metrics, threshold, per-group reports and learning curves (D-023).
 **Step 2 closed:** 2026-12-13 (PRs #10 flight features, #11 weather, holidays and `build_features`, #12 log merged to `main`; D-019 and D-020 approved). Exit gate met: `data/features/features.parquet` 11,951,549 x 61, schema-valid, no never-feature columns, content hash `d1b3e0ea…40d1` reproduced on both machines; leakage tests for weather, the assembly, previous leg and congestion; missing share per feature logged; 235 tests pass. Step 2 decisions: feature list (D-019, D-020), destination weather used (D-019), `prev_leg_status` categories unchanged (D-020), no historical delay rates in v1 (D-020).
 **Step 1 closed:** 2026-12-13 (PRs #3 weather and #4 flights merged to `main`; D-015 to D-018 approved). Exit gate met: `flights_all` 18,809,410, `flights_clean` 11,951,549 (12,185,464 top-30 flights minus exclusions, logged), `weather_hourly` 701,550 rows, one per airport-hour (1,047,026 raw weather records in window under D-015, not 1,100,569), 158 tests pass. Both outputs reproduced on both machines (same content hashes).
 **Step 0 closed:** 2026-12-10 (PR #1 merged to `main`; D-010 to D-014 approved)
@@ -21,9 +22,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 3. `src/mining/transactions.py` and its tests (D-022) are written and `data/mining/transactions.parquet` is built (2,803,339 transactions, hash `31d1b5c6…df99`); in review.
-**Next:** after the PR is merged and Armaan's Step 3 parts are in, close Step 3. Then Step 4 (FP-Growth on the training transactions).
-**Waiting on:** Armaan's review of the transactions PR and his rerun of the content hash.
+**Now:** Step 3 closed (2026-12-14). Step 4 (`src/mining/rules.py`) not started.
+**Next:** Step 4: propose the mining decisions (minimum support and confidence, parent-rule pruning margin), then `src/mining/rules.py` (FP-Growth on the training transactions, the five measures, pruning per D-007, stability on 2026).
+**Waiting on:** nothing
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -54,14 +55,16 @@
 - 2026-12-14: D-021 approved by both (Armaan reproduced the checks) and merged (PR #14); Step 3 unblocked. Profiled the transactions (weather at the scheduled times vs the cutoff, previous leg at the cutoff vs departure, bins) and proposed D-022.
 - 2026-12-14: reviewed and approved Armaan's D-023 (split, baselines, evaluation; proposed as D-022, renumbered). Armaan's review of my D-022 found 90 delayed flights with no usable cause (3 null, 87 all zero); reproduced it and wrote revision 1 with `Cause=Unknown`. Approvals reset.
 - 2026-12-14: D-022 revision 1 approved by both and merged (PR #15). Wrote `src/mining/transactions.py` and 86 tests; 321 tests pass. Built `data/mining/transactions.parquet`: 2,803,339 transactions (train 2,054,055, validation 321,692, test 427,592), 19,463 ties, 90 `Cause=Unknown` (3 null, 87 zero), item shares logged and matching the D-022 evidence. 46 s, 5.5 GB. Moved to review.
+- 2026-12-14: Armaan's rerun matched the transactions hash; PR #17 merged. Reviewed his PR #18 (split, baselines, evaluation, D-021 log checks): 359 tests pass and the baselines on my data match his (validation prev_leg_late F1 0.2863 / PR-AUC 0.2600 / ROC-AUC 0.5601). Approved and merged it; 359 tests pass on `main` (`af9b1ec`).
+- 2026-12-14: both agreed to close Step 3. Closed it in the timeline (Current step is now Step 4).
 
 ---
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 3 code in review on `s3-model-prep`: `split.py`, `baselines.py`, `evaluate.py` with tests, baselines' validation scores logged, D-021 checks in the `clean.py` run log. 359 tests pass.
-**Next:** after Step 3 closes: Step 4 (models: logistic regression, decision tree, random forest, LightGBM), starting with any decisions it raises.
-**Waiting on:** Achintya's review of `s3-model-prep` (optional: rerun `python -m src.model.baselines` to compare scores)
+**Now:** Step 3 closed (2026-12-14). Step 4 (`src/model/train.py`) not started.
+**Next:** Step 4: propose the hyperparameter search space (and how logistic regression and the random forest handle the data size), then `src/model/train.py`: logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table. Test set once, on the chosen model, with the D-023 item 5 season note.
+**Waiting on:** nothing
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -80,6 +83,7 @@
 - 2026-12-14: Achintya approved it; renumbered it D-023 because their transactions decision (PR #15) took D-022. Reviewed their D-022 on my data.
 - 2026-12-14: reviewed D-022 rev 1 (90 flights without a usable cause now `Cause=Unknown`) and approved it. Reran Achintya's `transactions.py`: hash and counts match; PR #17 merged.
 - 2026-12-14: wrote `src/model/split.py`, `evaluate.py`, `baselines.py` and 36 tests (D-023), and added the D-021 checks to the `clean.py` run log (counts match D-021, hashes unchanged). Validation: prev_leg_late F1 0.286 / PR-AUC 0.260 / ROC-AUC 0.560. 359 tests pass. Moved to review.
+- 2026-12-14: Achintya reviewed PR #18 (baselines match on their data) and merged it. Step 3 closed.
 
 ---
 
@@ -92,7 +96,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
-| 3. Prep | Nov 27 – 30 | 👀 | 👀 | |
+| 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
