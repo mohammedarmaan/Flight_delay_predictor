@@ -81,6 +81,14 @@ def _localize(naive: pd.Series, tz: pd.Series,
     return out, amb, gap
 
 
+def _to_local_naive(utc: pd.Series, tz: pd.Series) -> pd.Series:
+    """UTC timestamps -> naive local wall-clock times, one IANA zone per row."""
+    out = pd.Series(pd.NaT, index=utc.index, dtype="datetime64[ns]")
+    for zone, idx in tz.groupby(tz, sort=True).groups.items():
+        out.loc[idx] = utc.loc[idx].dt.tz_convert(zone).dt.tz_localize(None)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # flights_all
 # ---------------------------------------------------------------------------
@@ -200,6 +208,16 @@ def build_flights_all(raw: pd.DataFrame, tz_of: Mapping[str, str]) -> pd.DataFra
     dup = out.duplicated(subset=key, keep="first")
     out = out[~dup]
 
+    # D-021 check 1: converting the UTC times back to local time gives the raw schedule.
+    # Departure: the raw local date and CRSDepTime (2400 = 00:00 next day). Arrival: the
+    # raw CRSArrTime clock time (its date is not in the raw data). Counted on kept rows.
+    kept = out.index
+    dep_local = _to_local_naive(sched_dep[kept], origin_tz[kept])
+    arr_local = _to_local_naive(sched_arr[kept], dest_tz[kept])
+    rt_dep_bad = dep_local != dep_naive[kept]
+    arr_clock = (arr_local - arr_local.dt.normalize()).dt.total_seconds() // 60
+    rt_arr_bad = arr_clock != _hhmm_to_minutes(df.loc[kept, "CRSArrTime"]) % 1440
+
     out = out.sort_values(list(S.FLIGHTS_ALL.sort_by), kind="mergesort").reset_index(drop=True)
     out = out[S.FLIGHTS_ALL.names]
 
@@ -215,6 +233,8 @@ def build_flights_all(raw: pd.DataFrame, tz_of: Mapping[str, str]) -> pd.DataFra
     log.info("  DepTime inconsistent with CRSDepTime + DepDelay: %d", int(dep_off.sum()))
     log.info("  ArrTime inconsistent with CRSArrTime + ArrDelay: %d", int(arr_off.sum()))
     log.info("  exact-key duplicates dropped: %d", int(dup.sum()))
+    log.info("  D-021 check 1, local round trip: %d rows, departures differ %d, arrivals differ %d",
+             len(out), int(rt_dep_bad.sum()), int(rt_arr_bad.sum()))
     return S.validate(out, S.FLIGHTS_ALL)
 
 
@@ -240,6 +260,14 @@ def build_flights_clean(flights_all: pd.DataFrame, top30: Iterable[str] = TOP30)
     log.info("  cancelled dropped: %d, diverted dropped: %d (rows that are both count once: %d)",
              n_cancel, n_divert, int(gone.sum()))
     log.info("  null ArrDel15 dropped: %d", int(null_target.sum()))
+
+    # D-021 check 2: scheduled block time (UTC arrival - UTC departure) vs BTS CRSElapsedTime.
+    has_e = out["crs_elapsed_min"].notna()
+    block = (out.loc[has_e, "sched_arr_utc"] - out.loc[has_e, "sched_dep_utc"]).dt.total_seconds() / 60
+    diff = block - out.loc[has_e, "crs_elapsed_min"]
+    log.info("  D-021 check 2, block time vs CRSElapsedTime: %d rows compared, equal %d, differ %d "
+             "(exactly +-60 min: %d)", int(has_e.sum()), int((diff == 0).sum()), int((diff != 0).sum()),
+             int((diff.abs() == 60).sum()))
     return S.validate(out, S.FLIGHTS_CLEAN)
 
 

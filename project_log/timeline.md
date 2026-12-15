@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-14 by Achintya
+**Last updated:** 2026-12-14 by Armaan
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -59,9 +59,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 3 started. D-021 merged (PR #14), which lifts the spot-check gate. D-023 (split, baselines, evaluation; proposed as D-022) approved by both.
-**Next:** `src/model/split.py`, `baselines.py`, `evaluate.py` with tests; log the baselines' validation scores; add D-021 checks 1 and 2 to the `src/flights/clean.py` run log.
-**Waiting on:** nothing
+**Now:** Step 3 code in review on `s3-model-prep`: `split.py`, `baselines.py`, `evaluate.py` with tests, baselines' validation scores logged, D-021 checks in the `clean.py` run log. 359 tests pass.
+**Next:** after Step 3 closes: Step 4 (models: logistic regression, decision tree, random forest, LightGBM), starting with any decisions it raises.
+**Waiting on:** Achintya's review of `s3-model-prep` (optional: rerun `python -m src.model.baselines` to compare scores)
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -78,6 +78,8 @@
 - 2026-12-13: PR #10 merged. Reran `build_features` from PR #11 on my data: `features.parquet` hash `d1b3e0ea…40d1` matches Achintya's. Approved PR #11; merged `main` into my log PR #12 (both sides kept). Step 2 closed.
 - 2026-12-14: reproduced D-021 checks 1 and 2 on my data and approved D-021 (PR #14 merged). Started Step 3: profiled the split and the baselines on validation and proposed D-022.
 - 2026-12-14: Achintya approved it; renumbered it D-023 because their transactions decision (PR #15) took D-022. Reviewed their D-022 on my data.
+- 2026-12-14: reviewed D-022 rev 1 (90 flights without a usable cause now `Cause=Unknown`) and approved it. Reran Achintya's `transactions.py`: hash and counts match; PR #17 merged.
+- 2026-12-14: wrote `src/model/split.py`, `evaluate.py`, `baselines.py` and 36 tests (D-023), and added the D-021 checks to the `clean.py` run log (counts match D-021, hashes unchanged). Validation: prev_leg_late F1 0.286 / PR-AUC 0.260 / ROC-AUC 0.560. 359 tests pass. Moved to review.
 
 ---
 
@@ -90,7 +92,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
-| 3. Prep | Nov 27 – 30 | 👀 | 🔄 | |
+| 3. Prep | Nov 27 – 30 | 👀 | 👀 | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
