@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-14 by Armaan
+**Last updated:** 2026-12-14 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -21,9 +21,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 3. `src/mining/transactions.py` and its tests (D-022) are written and `data/mining/transactions.parquet` is built (2,803,339 transactions, hash `31d1b5c6…df99`); in review.
-**Next:** after the PR is merged and Armaan's Step 3 parts are in, close Step 3. Then Step 4 (FP-Growth on the training transactions).
-**Waiting on:** Armaan's review of the transactions PR and his rerun of the content hash.
+**Now:** Step 3 work merged (PR #17 transactions, PR #18 Armaan's model prep); exit gate met on both sides. Ready to close Step 3.
+**Next:** Step 3 close PR. Then Step 4 (FP-Growth on the training transactions).
+**Waiting on:** both of us agreeing to close Step 3.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -54,6 +54,7 @@
 - 2026-12-14: D-021 approved by both (Armaan reproduced the checks) and merged (PR #14); Step 3 unblocked. Profiled the transactions (weather at the scheduled times vs the cutoff, previous leg at the cutoff vs departure, bins) and proposed D-022.
 - 2026-12-14: reviewed and approved Armaan's D-023 (split, baselines, evaluation; proposed as D-022, renumbered). Armaan's review of my D-022 found 90 delayed flights with no usable cause (3 null, 87 all zero); reproduced it and wrote revision 1 with `Cause=Unknown`. Approvals reset.
 - 2026-12-14: D-022 revision 1 approved by both and merged (PR #15). Wrote `src/mining/transactions.py` and 86 tests; 321 tests pass. Built `data/mining/transactions.parquet`: 2,803,339 transactions (train 2,054,055, validation 321,692, test 427,592), 19,463 ties, 90 `Cause=Unknown` (3 null, 87 zero), item shares logged and matching the D-022 evidence. 46 s, 5.5 GB. Moved to review.
+- 2026-12-14: Armaan's rerun matched the transactions hash; PR #17 merged. Reviewed his PR #18 (split, baselines, evaluation, D-021 log checks): 359 tests pass and the baselines on my data match his (validation prev_leg_late F1 0.2863 / PR-AUC 0.2600 / ROC-AUC 0.5601). Approved and merged it; 359 tests pass on `main` (`af9b1ec`).
 
 ---
 
@@ -92,7 +93,7 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 0. Setup | Nov 17 – 19 | ✅ | ✅ | 2026-12-10 |
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
-| 3. Prep | Nov 27 – 30 | 👀 | 👀 | |
+| 3. Prep | Nov 27 – 30 | ✅ | 👀 | |
 | 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
