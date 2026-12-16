@@ -389,7 +389,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14)
 
 ### D-025: Rule mining settings (`src/mining/rules.py`)
-- **Status:** PROPOSED (2026-12-14, Achintya; revision 1)
+- **Status:** APPROVED (2026-12-15, revision 1)
 - **Scope:** Achintya's Step 4 decisions from `plan.md`: minimum support and confidence, the parent-rule pruning margin (D-007). Also how FP-Growth is run on 2 million transactions, how rules are ranked (by the five measures in the proposal), how stability is judged (`plan.md` and D-022 item 7), how the highlight rules are picked, and the output file. Adds a `RULES` schema (CLAUDE.md rule 4). (D-024 is left for Armaan's model decision.)
 - **Evidence (2026-12-14, Achintya, `main` @ 025b949, `transactions.parquet` hash `31d1b5c6…df99`, scratch scripts, nothing written):**
   - Training transactions: 2,054,055, of which 371,250 are distinct. 77 items, including 6 `Cause=` and 3 `Severity=` values. Base rates (train): late aircraft 38.3%, carrier 31.7%, NAS 26.3%, weather 3.5%, security 0.2%; 15–60 min 64.2%, 60–180 29.2%, 180+ 6.5%.
@@ -430,4 +430,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (8) No support condition in `stable`: 121 stable instead of 120.
   - (4) A separate support threshold for security delays: rules would rest on a few hundred flights.
 - **Revision 1 (2026-12-14, after Achintya declined the first draft):** quality first, and nothing from the proposal or `plan.md` dropped. Restores a fixed minimum confidence (0.03), ranking by all five measures, and support in the stability check (including against all of 2024–25). Removes the antecedent length limit. Keeps the counted FP-Growth (identical output to `mlxtend`) and adds a full-data `mlxtend` comparison as evidence and as an optional run-log check.
-- **Approved by:** [x] Achintya (2026-12-14, revision 1) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-14, revision 1) [x] Armaan (2026-12-15, revision 1; reproduced on Armaan's data with an independent weighted Apriori: 371,250 distinct transactions, 4,266 itemsets, 2,637 candidates, 1,588 with lift > 1, 148 kept with the same split by consequent and antecedent length, 120 of 134 stable. Notes, not blocking: the 0.03 confidence floor drops 1 rule at these settings, so the report should say lift and the margin do the pruning; please also log the relative confidence change for the weather and 180+ rules, where an absolute 0.05 is loose)
