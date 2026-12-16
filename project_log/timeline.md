@@ -22,9 +22,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 4: my part is merged (rules PR #22). Waiting for Armaan's training run, then reviewing his `train.py` PR and doing the cross-machine validation-hash check.
-**Next:** review `s4-train` (D-024: code, tests, the fixed-order forest `predict_proba`), rerun training here and compare the validation score hashes; then the Step 4 close and Step 5 (`src/analysis/`, D-026).
-**Waiting on:** Armaan's training run (started 01:36, about 7–8 h) and Armaan's validation score hashes.
+**Now:** Step 4: my part is merged (rules PR #22). `s4-train` reviewed and my training rerun is done; waiting for Armaan's validation score hashes to compare (D-024 item 8). D-027 (mining figures) and D-028 (Step 5 model analysis) approved and merged, to be built after Step 4 closes.
+**Next:** compare the four validation score hashes and the features sha with Armaan's; final look at the `s4-train` PR; after Armaan's test run, the Step 4 close. Then Step 5 per D-028 (per-group report, SHAP, 20 + 20 predictions) and the D-027 mining figures in `src/analysis/`.
+**Waiting on:** Armaan's LightGBM validation score hash (features sha and the other three hashes match), the `s4-train` PR, his single test run, and `test_predictions.parquet` with its content hash (D-028 item 1). Armaan's review of D-029 (report structure; both approvals).
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -63,6 +63,10 @@
 - 2026-12-15: D-025 rev 1 approved by both (Armaan reproduced it with an independent Apriori) and merged (PR #20). Wrote `src/mining/rules.py`, the `RULES` schema and 55 tests; 424 tests pass. Built `data/mining/rules.parquet`: 2,637 candidates, 148 kept, 120 of 134 stable, 14 highlights, same counts as the D-025 evidence. Found and corrected an evidence error in D-025 (lift > 1 shares were over all 148 rules, not the 134 checkable: 99.3%, not 89.9%; no setting changes). Moved to review.
 - 2026-12-16: `python -m src.mining.rules --check-mlxtend`: `rules.py` matches `mlxtend.fpgrowth` on all 2,054,055 training transactions (4,266 itemsets and counts identical; mlxtend 2.67 h, counted 8.7 s); content hash unchanged (3e1352db…4753). Proposed D-026 (Steps 5–6 split; PR on `s5-d026-split`); revision 1 after Armaan's review (Armaan keeps the rules cross-check, Step 5 closes with agreement, Armaan reviews the report parts about Armaan's work, solo approval only for Achintya's own analysis choices). Achintya approved rev 1; waiting on Armaan.
 - 2026-12-16: D-024 rev 1 approved by both and merged (PR #21; wording note PR #25). D-026 rev 1 approved by both (PR #23) and applied to `plan.md` and `CLAUDE.md` (PR #24). Armaan reproduced the rules hash; merged main into `s4-rules` (424 tests pass) and PR #22 merged. My Step 4 work is merged.
+- 2026-12-16: reviewed Armaan's `s4-train` @ c9c9a37 (461 tests pass; fixed-order forest scores match scikit-learn to 3.3e-16, bit-identical across runs). Reran training on my machine (299.5 min): final model LightGBM (num_leaves 255, min_child_samples 3000), val PR-AUC 0.6506, ROC-AUC 0.8083, F1 0.5762 at threshold 0.2731; beats both baselines on validation; gaps forest 0.178, LightGBM 0.085 (explained by the size and complexity curves). Proposed and approved D-027 (mining figures, PR #27) and D-028 (Step 5 model analysis, PR #28). On `main` @ 1998cb5: 424 tests pass and the rules rebuild in memory gives the same hash (3e1352db…4753).
+- 2026-12-16: read the course report template (7 fixed sections, no Limitations section, sample records and a tuning result required; the repo is private). Proposed D-029 (report follows the template, limitations placed by section, appendix, `sample_records.py`, public repo at the final commit, Armaan's review scope in template terms) and approved it; waiting on Armaan. Armaan's features sha and logreg, tree and forest validation score hashes match my rerun; LightGBM pending.
+- 2026-12-16: D-029 revision 1 after Armaan's review (his scope adds the mining Meaningfulness text with his Step 5 findings and the flight features in Input Data; test delay rate 27.6% vs. validation 22.5% noted; appendix only if the course staff allow it). Approvals reset.
+- 2026-12-16: D-029 revision 2 after Armaan's review: the appendix is unconditional (no staff check). Approvals reset.
 
 ---
 
