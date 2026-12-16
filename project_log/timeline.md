@@ -22,9 +22,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 4. `src/mining/rules.py`, the `RULES` schema and 55 tests done; `data/mining/rules.parquet` built (148 rules kept, 120 of 134 stable, 14 highlights); 424 tests pass. Moving to review. Reviewing Armaan's D-024.
+**Now:** Step 4. `src/mining/rules.py`, the `RULES` schema and 55 tests done; `data/mining/rules.parquet` built (148 rules kept, 120 of 134 stable, 14 highlights); 424 tests pass. Moving to review. Asked Armaan for a D-024 revision (save test predictions and the threshold; deterministic LightGBM).
 **Next:** Armaan reruns `rules.py` and compares the content hash; then Step 5 after the Step 4 close.
-**Waiting on:** Armaan's review of the rules PR and his rerun.
+**Waiting on:** Armaan's review of the rules PR and his rerun; D-024 revision.
 **Armaan is waiting on me for:** nothing
 
 **Log**
