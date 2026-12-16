@@ -389,7 +389,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14)
 
 ### D-024: Models, tuning and the final-model rule (`src/model/train.py`)
-- **Status:** PROPOSED (2026-12-16, Armaan, revision 1)
+- **Status:** APPROVED (2026-12-16, revision 1)
 - **Scope:** Armaan's Step 4 decisions from `plan.md`: the hyperparameter search space and how the final model is chosen. Also the features each model uses, how much training data each gets, the learning curves, the single test-set run, reproducibility and the outputs. Adds a `TEST_PREDICTIONS` schema (CLAUDE.md rule 4). (D-025 is Achintya's mining decision.)
 - **Evidence (2026-12-14/15, Armaan, `main` @ 025b949, `features.parquet` hash `d1b3e0ea…40d1`, scratch scripts, train and validation only, test not read):**
   - Training matrix: 8,973,521 × 56 features, 2.0 GB as float32. 17.7% of the values are missing, mostly destination weather (uncovered destinations) and gusts.
@@ -462,7 +462,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (6) Don't save test predictions: no new data file, but Step 5 would need the test set scored a second time.
   - (8) Check reproducibility by rerunning the test run: it would score the test set again.
 - **Revision 1 (2026-12-16, after Achintya's review):** saves the test predictions with a new `TEST_PREDICTIONS` schema and the frozen threshold with the final model; makes LightGBM deterministic with a fixed thread count; adds the cross-machine check on validation score hashes; trains the forest on 3M rows from the start; states that test is the honest estimate; states the class weights. Approvals reset.
-- **Approved by:** [ ] Achintya [x] Armaan (2026-12-16, revision 1)
+- **Approved by:** [x] Achintya (2026-12-16, revision 1) [x] Armaan (2026-12-16, revision 1)
 
 ### D-025: Rule mining settings (`src/mining/rules.py`)
 - **Status:** APPROVED (2026-12-15, revision 1)
