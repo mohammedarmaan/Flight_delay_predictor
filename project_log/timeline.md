@@ -67,9 +67,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 3 closed (2026-12-14). Step 4 (`src/model/train.py`) not started.
-**Next:** Step 4: propose the hyperparameter search space (and how logistic regression and the random forest handle the data size), then `src/model/train.py`: logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table. Test set once, on the chosen model, with the D-023 item 5 season note.
-**Waiting on:** nothing
+**Now:** Step 4. Wrote D-024 revision 1 after Achintya's review (test predictions schema, threshold saved with the model, deterministic LightGBM, validation-hash cross-check, forest on 3M, class weights); approvals reset. Reviewing D-026 rev 1 and Achintya's rules PR (`s4-rules`).
+**Next:** after D-024 is approved: `src/model/train.py`: logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table. Test set once, on the chosen model, with the D-023 item 5 season note.
+**Waiting on:** approval of D-024 rev 1 by both of us
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -89,6 +89,8 @@
 - 2026-12-14: reviewed D-022 rev 1 (90 flights without a usable cause now `Cause=Unknown`) and approved it. Reran Achintya's `transactions.py`: hash and counts match; PR #17 merged.
 - 2026-12-14: wrote `src/model/split.py`, `evaluate.py`, `baselines.py` and 36 tests (D-023), and added the D-021 checks to the `clean.py` run log (counts match D-021, hashes unchanged). Validation: prev_leg_late F1 0.286 / PR-AUC 0.260 / ROC-AUC 0.560. 359 tests pass. Moved to review.
 - 2026-12-14: Achintya reviewed PR #18 (baselines match on their data) and merged it. Step 3 closed.
+- 2026-12-15: reproduced D-025 with an independent weighted Apriori (all counts identical) and approved it. Timed logistic regression, tree, forest and LightGBM (best so far: LightGBM on all rows, validation PR-AUC 0.647) and proposed D-024.
+- 2026-12-16: merged `main` (D-025) into `s4-d024-models`, D-024 kept before D-025. Asked for changes to D-026 (keep my rules cross-check, Step 5 closes with agreement, I review the report sections on my work). Wrote D-024 revision 1 with Achintya's requested changes; approvals reset.
 
 ---
 
@@ -102,6 +104,6 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
-| 4. Mining | Dec 1 – 7 | 👀 | ⬜ | |
+| 4. Mining | Dec 1 – 7 | 👀 | 🔄 | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
