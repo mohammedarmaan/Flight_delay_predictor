@@ -331,8 +331,28 @@ RULES = Schema(
 )
 
 
+
+# ---------------------------------------------------------------------------
+# test_predictions  (owner: Armaan, src/model/test_run.py, Step 4, D-024 item 6)
+# ---------------------------------------------------------------------------
+
+TEST_PREDICTIONS = Schema(
+    name="test_predictions",
+    path="data/features/test_predictions.parquet",
+    columns=FLIGHT_KEY_COLUMNS + (
+        Column("arr_del15", "Int8", False, "target", "Target"),
+        Column("score", "float64", False, "meta", "Final model's score (probability of arr_del15 = 1)"),
+        Column("pred", "Int8", False, "meta", "1 when score >= the frozen validation threshold (saved with the model)"),
+        Column("pred_prev_leg_late", "Int8", False, "meta", "D-023 baseline: prev_leg_status arrived_late or in_air_dep_late"),
+    ),
+    primary_key=FLIGHT_KEY,
+    sort_by=("sched_dep_utc", "carrier", "flight_number", "origin"),
+    notes="One row per test flight (May-Aug 2026), written once by the single test run. "
+          "Join other features from features.parquet on the key. Always-on-time predicts 0 and is not stored.",
+)
+
 ALL_SCHEMAS: Dict[str, Schema] = {
-    s.name: s for s in (FLIGHTS_ALL, FLIGHTS_CLEAN, WEATHER_HOURLY, FEATURES, TRANSACTIONS, RULES)
+    s.name: s for s in (FLIGHTS_ALL, FLIGHTS_CLEAN, WEATHER_HOURLY, FEATURES, TRANSACTIONS, RULES, TEST_PREDICTIONS)
 }
 
 # Columns holding a list per row (checked by ``validate``).
