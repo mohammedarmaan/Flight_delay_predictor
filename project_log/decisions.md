@@ -650,3 +650,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (6) Add the course staff as collaborators instead of making the repo public: keeps it private, but needs their GitHub usernames and fails for anyone else given the link.
   - (5) Hand-copied records in the report: quicker, but not regenerable (Step 6: "all figures can be regenerated from scripts").
 - **Approved by:** [x] Achintya (2026-12-16) [x] Armaan (2026-12-16, revision 2; repo already made public on 2026-12-16, so item 6's "at the final commit" is already met)
+- **Applied (2026-12-16):** item 8 done: `plan.md` Step 6 (checklist, limitation placement, review scope, structure) and the `CLAUDE.md` roles paragraph. Item 6 is already met: Armaan made the repo public on 2026-12-16, before the final commit.
