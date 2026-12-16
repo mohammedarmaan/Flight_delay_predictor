@@ -389,8 +389,8 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14)
 
 ### D-024: Models, tuning and the final-model rule (`src/model/train.py`)
-- **Status:** PROPOSED (2026-12-15, Armaan)
-- **Scope:** Armaan's Step 4 decisions from `plan.md`: the hyperparameter search space and how the final model is chosen. Also the features each model uses, how much training data each gets, the learning curves, the single test-set run and the outputs. No schema change. (D-025 is Achintya's mining decision.)
+- **Status:** PROPOSED (2026-12-16, Armaan, revision 1)
+- **Scope:** Armaan's Step 4 decisions from `plan.md`: the hyperparameter search space and how the final model is chosen. Also the features each model uses, how much training data each gets, the learning curves, the single test-set run, reproducibility and the outputs. Adds a `TEST_PREDICTIONS` schema (CLAUDE.md rule 4). (D-025 is Achintya's mining decision.)
 - **Evidence (2026-12-14/15, Armaan, `main` @ 025b949, `features.parquet` hash `d1b3e0ea…40d1`, scratch scripts, train and validation only, test not read):**
   - Training matrix: 8,973,521 × 56 features, 2.0 GB as float32. 17.7% of the values are missing, mostly destination weather (uncovered destinations) and gusts.
   - Fit time and validation scores at default-like settings. Subsamples are nested random draws, seed 6220. Machine: 10 cores, 16 GB.
@@ -413,15 +413,18 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - Logistic regression: one-hot for `carrier`, `origin`, `dest`, `prev_leg_status`, `dep_hour_local`, `month` and `day_of_week` (categories with fewer than 100 training rows are pooled; unseen ones are ignored). Every other column gets median imputation (training medians), a missing-value flag per column with missing values, and standard scaling. Class weight `balanced`, as in `plan.md`.
      - Decision tree and random forest: the four string columns as integer codes (sorted training categories), booleans as 0/1, and missing values left as NaN (scikit-learn 1.6 handles them natively).
      - LightGBM: the four string columns as native categorical features, and missing values left as NaN.
+     - **Class weights:** only logistic regression is weighted (`balanced`). The decision tree, random forest and LightGBM are unweighted; the validation threshold (D-023) handles the 23% positive rate, and PR-AUC doesn't depend on weights that only rescale scores.
   2. **Training rows.**
      - Decision tree and LightGBM use all training rows.
-     - Logistic regression and the random forest use a fixed 1M-row subsample: the first 1M positions of the D-023 permutation (seed 6220), the same for every setting. If their size learning curve (item 5) still gains more than 0.005 PR-AUC from 50% to 100% of the 1M, the subsample is raised to 3M and the change is logged.
+     - Logistic regression uses a fixed 1M-row subsample: the first 1M positions of the D-023 permutation (seed 6220), the same for every setting. If its size learning curve (item 5) still gains more than 0.005 PR-AUC from 50% to 100% of the 1M, the subsample is raised to 3M and the change is logged.
+     - The random forest uses a fixed 3M-row subsample from the start: the first 3M positions of the same permutation (so it contains the 1M). Estimated at about 10 minutes per 300-tree fit, about 1 hour for its 6 fits.
      - Every model is trained on the training period only, never on train plus validation. That keeps the validation threshold and the comparison fair.
   3. **Search space (grid, every fit seeded 6220, scored by validation PR-AUC):**
      - Logistic regression: C ∈ {0.01, 0.1, 1, 10} (4 fits).
      - Decision tree: `max_depth` ∈ {6, 8, 10, 12, 14, 16, 20}, `min_samples_leaf` ∈ {100, 1000} (14 fits).
      - Random forest: 300 trees, `max_features` ∈ {sqrt, 0.3}, `min_samples_leaf` ∈ {20, 50, 200} (6 fits).
-     - LightGBM: learning rate 0.05, up to 3,000 trees with early stopping on validation PR-AUC (patience 100), `num_leaves` ∈ {63, 127, 255}, `min_child_samples` ∈ {100, 1000}, feature and bagging fraction 0.8 (6 fits).
+     - LightGBM: learning rate 0.05, up to 3,000 trees with early stopping on validation PR-AUC (patience 100), `num_leaves` ∈ {63, 127, 255}, `min_child_samples` ∈ {100, 1000}, feature and bagging fraction 0.8 (6 fits). Always run with `deterministic=True`, `force_col_wise=True`, `num_threads=8` and `seed=6220` (CLAUDE.md rule 7).
+     - scikit-learn models use `random_state=6220`. Their results don't depend on `n_jobs`.
      - If a model's best setting is on an edge of its grid, the grid is extended once in that direction and the extension is logged.
      - The total is about 30 fits, a few hours on one machine. A small grid also limits how much validation can be overfitted by the search.
   4. **Final model rule.**
@@ -438,14 +441,17 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   6. **Test set, once (D-005, D-023).**
      - After the final model and its threshold are frozen, a single run scores the final model and both baselines on test with `include_test=True`.
      - It also writes per-group reports by carrier, origin, hour and season. The season report states that test has only spring (May) and summer (Jun–Aug) (D-023 item 5).
-     - The run is logged with the content hash of the test predictions. The other three models are not scored on test.
+     - It writes the predictions to `data/features/test_predictions.parquet` (new `TEST_PREDICTIONS` schema, validated before writing; one row per test flight, 1,547,777 expected; sorted like `FEATURES`). Columns: the five `FLIGHT_KEY` columns, `arr_del15`, `score` (final model, float64), `pred` (Int8, 1 when `score` ≥ the frozen threshold), and `pred_prev_leg_late` (Int8, the D-023 baseline; always-on-time is 0 for every row and isn't stored). Other features are joined from `features.parquet` on the key. Step 5 uses this file and the saved model, so the test set is never scored again.
+     - The run is logged with the content hash of the predictions file. The other three models are not scored on test.
+     - The report treats the test scores as the honest estimate. Validation scores are optimistic, because validation chose the early-stopping round, the grid settings, the final model and the threshold.
   7. **Outputs.**
      - Logs: `logs/train_<YYYYmmdd-HHMM>.log` (every fit, the grids, the curves, the tables) and `logs/test_<YYYYmmdd-HHMM>.log`.
-     - The tuned models are saved to `models/` with joblib (gitignored; regenerable).
+     - The tuned models are saved to `models/` with joblib (gitignored; regenerable). The final model is saved as one bundle, `models/final_model.joblib`: the fitted model and its preprocessing, the feature list, the training category lists, the settings, the frozen threshold, its validation metrics and the `features.parquet` hash. The test run loads the threshold from this bundle and doesn't recompute it.
      - Figures go to `reports/figures/` (PNG): the size and complexity learning curves, plus the final model's feature importance (LightGBM gain or tree impurity) for the report.
-     - No new data files.
-  8. **Dependency.** Add `matplotlib==3.9.4` (already in the venv) to `requirements.txt` for the figures.
-  9. **Tests.** The feature list equals the 56 `feature` columns and contains no never-feature, key, meta or target column. Category codes come from training only, and unseen categories don't fail. The logistic regression preprocessing imputes with training medians and adds the flags. The subsample is the fixed nested one. The grid selection and the edge rule are tested on a toy scorer, and so is the final-model tie rule (within 0.002 → simpler). The test set can't be loaded by `train.py`: only the test-run entry point passes `include_test=True`. Same seed, same scores on a tiny dataset.
+     - One new data file: the test predictions (item 6).
+  8. **Reproducibility check across machines.** The train log records the content hash (`content_hash`) of each tuned model's validation scores. The other person reruns `train.py` and compares those hashes. The check never reruns the test set. If a LightGBM hash differs across machines (floating-point differences between CPUs are possible even when deterministic), the log compares scores instead: the largest absolute difference and the metrics to 4 decimals. The result is logged either way.
+  9. **Dependency.** Add `matplotlib==3.9.4` (already in the venv) to `requirements.txt` for the figures.
+  10. **Tests.** The feature list equals the 56 `feature` columns and contains no never-feature, key, meta or target column. Category codes come from training only, and unseen categories don't fail. The logistic regression preprocessing imputes with training medians and adds the flags. The subsample is the fixed nested one. The grid selection and the edge rule are tested on a toy scorer, and so is the final-model tie rule (within 0.002 → simpler). The test set can't be loaded by `train.py`: only the test-run entry point passes `include_test=True`. Same seed, same scores on a tiny dataset, including LightGBM with the item 3 settings. The predictions frame passes `TEST_PREDICTIONS` validation, and `pred` matches `score` ≥ threshold. The saved bundle round-trips, and the test run uses its threshold.
 - **Alternatives:**
   - (2) Train every model on all rows: logistic regression gains nothing from 1M to 3M, and a 300-tree forest on 9M rows would take hours per setting.
   - (2) Refit the final model on train plus validation before the test run: more data, but the frozen threshold would then come from data the model was trained on.
@@ -453,7 +459,10 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (3) Time-based cross-validation inside the training period: a sturdier choice, but several times the cost. `plan.md` tunes on validation.
   - (4) Choose by validation F1: depends on the threshold, which is itself tuned on validation. PR-AUC is reported alongside it either way.
   - (6) Score all four models on test: more to report, but only one model may be run on test (`plan.md`).
-- **Approved by:** [ ] Achintya [x] Armaan (2026-12-15)
+  - (6) Don't save test predictions: no new data file, but Step 5 would need the test set scored a second time.
+  - (8) Check reproducibility by rerunning the test run: it would score the test set again.
+- **Revision 1 (2026-12-16, after Achintya's review):** saves the test predictions with a new `TEST_PREDICTIONS` schema and the frozen threshold with the final model; makes LightGBM deterministic with a fixed thread count; adds the cross-machine check on validation score hashes; trains the forest on 3M rows from the start; states that test is the honest estimate; states the class weights. Approvals reset.
+- **Approved by:** [ ] Achintya [ ] Armaan
 
 ### D-025: Rule mining settings (`src/mining/rules.py`)
 - **Status:** APPROVED (2026-12-15, revision 1)
