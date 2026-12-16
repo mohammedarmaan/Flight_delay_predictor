@@ -387,3 +387,70 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Choose the threshold for a target precision or recall instead of maximum F1: F1 is our headline metric (D-006).
   - Chronological learning curves: they mix the size effect with drift.
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14)
+
+### D-024: Models, tuning and the final-model rule (`src/model/train.py`)
+- **Status:** PROPOSED (2026-12-15, Armaan)
+- **Scope:** Armaan's Step 4 decisions from `plan.md`: the hyperparameter search space and how the final model is chosen. Also the features each model uses, how much training data each gets, the learning curves, the single test-set run and the outputs. No schema change. (D-025 is Achintya's mining decision.)
+- **Evidence (2026-12-14/15, Armaan, `main` @ 025b949, `features.parquet` hash `d1b3e0ea…40d1`, scratch scripts, train and validation only, test not read):**
+  - Training matrix: 8,973,521 × 56 features, 2.0 GB as float32. 17.7% of the values are missing, mostly destination weather (uncovered destinations) and gusts.
+  - Fit time and validation scores at default-like settings. Subsamples are nested random draws, seed 6220. Machine: 10 cores, 16 GB.
+
+    | Model | Train rows | Fit | Val PR-AUC | Val ROC-AUC | Val F1 |
+    |---|---|---|---|---|---|
+    | Logistic regression (one-hot, balanced, C = 1) | 1M | 87 s | 0.529 | 0.754 | 0.514 |
+    | Logistic regression | 3M | 237 s | 0.530 | 0.754 | 0.514 |
+    | Decision tree (depth 12, leaf 100) | 1M | 18 s | 0.597 | 0.767 | 0.537 |
+    | Decision tree | 9.0M (all) | 186 s | 0.605 | 0.771 | 0.541 |
+    | Random forest (100 trees, leaf 50, sqrt) | 500k | 25 s | 0.609 | 0.785 | 0.547 |
+    | Random forest | 1M | 56 s | 0.613 | 0.787 | 0.550 |
+    | LightGBM (500 trees, 127 leaves, lr 0.05) | 1M | 82 s | 0.639 | 0.800 | 0.569 |
+    | LightGBM | 9.0M (all) | 229 s | 0.647 | 0.806 | 0.574 |
+
+  - Best baseline on validation (D-023): previous leg late, PR-AUC 0.260, F1 0.286. Every model above beats it by a wide margin.
+  - More data barely helps logistic regression (1M → 3M: +0.001) or the forest (500k → 1M: +0.004). LightGBM on all data was still improving at tree 500. Its train PR-AUC (on 1M training rows) was 0.692, against 0.647 on validation.
+- **Proposal:**
+  1. **Features.** All 56 `feature` columns of `FEATURES`, and nothing else: no key, meta or target column. Category lists come from the training rows only.
+     - Logistic regression: one-hot for `carrier`, `origin`, `dest`, `prev_leg_status`, `dep_hour_local`, `month` and `day_of_week` (categories with fewer than 100 training rows are pooled; unseen ones are ignored). Every other column gets median imputation (training medians), a missing-value flag per column with missing values, and standard scaling. Class weight `balanced`, as in `plan.md`.
+     - Decision tree and random forest: the four string columns as integer codes (sorted training categories), booleans as 0/1, and missing values left as NaN (scikit-learn 1.6 handles them natively).
+     - LightGBM: the four string columns as native categorical features, and missing values left as NaN.
+  2. **Training rows.**
+     - Decision tree and LightGBM use all training rows.
+     - Logistic regression and the random forest use a fixed 1M-row subsample: the first 1M positions of the D-023 permutation (seed 6220), the same for every setting. If their size learning curve (item 5) still gains more than 0.005 PR-AUC from 50% to 100% of the 1M, the subsample is raised to 3M and the change is logged.
+     - Every model is trained on the training period only, never on train plus validation. That keeps the validation threshold and the comparison fair.
+  3. **Search space (grid, every fit seeded 6220, scored by validation PR-AUC):**
+     - Logistic regression: C ∈ {0.01, 0.1, 1, 10} (4 fits).
+     - Decision tree: `max_depth` ∈ {6, 8, 10, 12, 14, 16, 20}, `min_samples_leaf` ∈ {100, 1000} (14 fits).
+     - Random forest: 300 trees, `max_features` ∈ {sqrt, 0.3}, `min_samples_leaf` ∈ {20, 50, 200} (6 fits).
+     - LightGBM: learning rate 0.05, up to 3,000 trees with early stopping on validation PR-AUC (patience 100), `num_leaves` ∈ {63, 127, 255}, `min_child_samples` ∈ {100, 1000}, feature and bagging fraction 0.8 (6 fits).
+     - If a model's best setting is on an edge of its grid, the grid is extended once in that direction and the extension is logged.
+     - The total is about 30 fits, a few hours on one machine. A small grid also limits how much validation can be overfitted by the search.
+  4. **Final model rule.**
+     - The final model is the tuned model with the highest validation PR-AUC. PR-AUC is threshold-free and suited to a 23% positive rate.
+     - If two are within 0.002, the simpler one wins, in the order logistic regression < decision tree < random forest < LightGBM.
+     - Its threshold is chosen on validation by the D-023 rule and then frozen.
+     - It must beat both baselines on validation F1 and PR-AUC; otherwise this decision is reopened.
+     - F1 and ROC-AUC are reported next to PR-AUC for every model.
+  5. **Learning curves and the overfitting check.**
+     - Size: the D-023 helper (5, 10, 25, 50 and 100% of each model's training rows, nested, seed 6220) with each model's tuned settings.
+     - Complexity: train and validation PR-AUC across each model's grid: tree depth; forest leaf size; LightGBM leaves, plus validation PR-AUC per boosting round; logistic regression C.
+     - Train scores are computed on up to 1M of the training rows the model saw.
+     - A table gives train vs. validation F1, PR-AUC and ROC-AUC for the four tuned models. The report explains any train–validation PR-AUC gap larger than 0.05, using the curves.
+  6. **Test set, once (D-005, D-023).**
+     - After the final model and its threshold are frozen, a single run scores the final model and both baselines on test with `include_test=True`.
+     - It also writes per-group reports by carrier, origin, hour and season. The season report states that test has only spring (May) and summer (Jun–Aug) (D-023 item 5).
+     - The run is logged with the content hash of the test predictions. The other three models are not scored on test.
+  7. **Outputs.**
+     - Logs: `logs/train_<YYYYmmdd-HHMM>.log` (every fit, the grids, the curves, the tables) and `logs/test_<YYYYmmdd-HHMM>.log`.
+     - The tuned models are saved to `models/` with joblib (gitignored; regenerable).
+     - Figures go to `reports/figures/` (PNG): the size and complexity learning curves, plus the final model's feature importance (LightGBM gain or tree impurity) for the report.
+     - No new data files.
+  8. **Dependency.** Add `matplotlib==3.9.4` (already in the venv) to `requirements.txt` for the figures.
+  9. **Tests.** The feature list equals the 56 `feature` columns and contains no never-feature, key, meta or target column. Category codes come from training only, and unseen categories don't fail. The logistic regression preprocessing imputes with training medians and adds the flags. The subsample is the fixed nested one. The grid selection and the edge rule are tested on a toy scorer, and so is the final-model tie rule (within 0.002 → simpler). The test set can't be loaded by `train.py`: only the test-run entry point passes `include_test=True`. Same seed, same scores on a tiny dataset.
+- **Alternatives:**
+  - (2) Train every model on all rows: logistic regression gains nothing from 1M to 3M, and a 300-tree forest on 9M rows would take hours per setting.
+  - (2) Refit the final model on train plus validation before the test run: more data, but the frozen threshold would then come from data the model was trained on.
+  - (3) Random search or Bayesian tuning: more settings for the same time, but harder to reproduce exactly and easier to overfit validation with.
+  - (3) Time-based cross-validation inside the training period: a sturdier choice, but several times the cost. `plan.md` tunes on validation.
+  - (4) Choose by validation F1: depends on the threshold, which is itself tuned on validation. PR-AUC is reported alongside it either way.
+  - (6) Score all four models on test: more to report, but only one model may be run on test (`plan.md`).
+- **Approved by:** [ ] Achintya [ ] Armaan
