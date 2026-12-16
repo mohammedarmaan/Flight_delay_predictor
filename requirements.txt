@@ -18,6 +18,9 @@ holidays==0.83
 scikit-learn==1.6.1
 lightgbm==4.6.0
 
+# figures
+matplotlib==3.9.4
+
 # rule mining
 mlxtend==0.23.4
 
