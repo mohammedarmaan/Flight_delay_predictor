@@ -279,7 +279,8 @@ def test_bundle_round_trip_and_the_test_run_uses_its_threshold(tmp_path, monkeyp
     test = feats[feats["flight_date"] >= "2026-05-01"]
     expected = T.score_bundle(loaded, test)
     assert np.allclose(np.sort(out["score"]), np.sort(expected))
-    assert list(tmp_path.glob("logs/test_*.log"))
+    logs = list(tmp_path.glob("logs/test_*.log"))
+    assert logs and "beats both baselines on test (F1 and PR-AUC):" in logs[0].read_text()
 
     assert TR.main(args) == 1                             # never a second time
 
