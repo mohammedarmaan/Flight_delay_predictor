@@ -170,7 +170,7 @@ Armaan's step 1 must be merged first, because Achintya's join needs `cutoff_ts`.
 
 ## Step 5: Cross-check
 
-**Achintya** runs on Armaan's final model:
+**Achintya** runs on Armaan's final model (code in `src/analysis/`, D-026), using the test predictions, threshold and model saved by the single test run (D-024 rev 1); the test set is never scored again:
 - `per_group_report` on test data by carrier, origin, season, hour, `prev_leg_status`, and weather condition.
 - SHAP analysis.
 - Inspect 20 correct and 20 incorrect predictions.
@@ -187,16 +187,23 @@ Armaan's step 1 must be merged first, because Achintya's join needs `cutoff_ts`.
 
 ## Step 6: Report and video
 
-**Achintya:** data, weather, and pattern-mining sections.
-**Armaan:** flights, prediction, and evaluation sections.
-**Both:** introduction, conclusions, limitations, the video script, and recording.
+Roles per D-026 rev 1:
+**Achintya** drafts the whole report: data, weather, pattern mining, flights, prediction and evaluation sections, plus the introduction, conclusions and limitations.
+**Armaan** reads and agrees to the flights, prediction and evaluation sections, the conclusions and the limitations before the report is final, so the numbers and claims match the D-024 logs and the test run.
+**Both:** the video script and recording.
 
 **Limitations to include**
 - Weather is observed at the cutoff, not forecast.
 - Same-day schedule changes are not visible in the data.
 - Only the top-30 airports are covered.
 
+**Notes to include**
+- Rule stability uses an absolute 0.05 confidence change, which is loose for rare consequents: `Wx=Rain → Cause=Weather` (−26% relative) and `Carrier=OO → Severity=180+` (+44%) still count as stable (Armaan's review of the rules, 2026-12-16; relative changes in `logs/rules_*.log`).
+- Lift and the parent margin do the pruning; the 0.03 confidence floor drops 1 rule (Armaan's D-025 note).
+- Test scores are the honest estimate; validation scores are optimistic (D-024 item 6).
+
 **Done when**
 - Every PDF requirement is checked off.
+- Armaan has agreed to the sections listed above (D-026 item 3).
 - All figures can be regenerated from scripts.
 - Copied code is cited.
