@@ -462,7 +462,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (6) Don't save test predictions: no new data file, but Step 5 would need the test set scored a second time.
   - (8) Check reproducibility by rerunning the test run: it would score the test set again.
 - **Revision 1 (2026-12-16, after Achintya's review):** saves the test predictions with a new `TEST_PREDICTIONS` schema and the frozen threshold with the final model; makes LightGBM deterministic with a fixed thread count; adds the cross-machine check on validation score hashes; trains the forest on 3M rows from the start; states that test is the honest estimate; states the class weights. Approvals reset.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [ ] Achintya [x] Armaan (2026-12-16, revision 1)
 
 ### D-025: Rule mining settings (`src/mining/rules.py`)
 - **Status:** APPROVED (2026-12-15, revision 1)
