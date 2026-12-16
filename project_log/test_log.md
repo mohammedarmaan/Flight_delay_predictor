@@ -49,6 +49,8 @@
 | 2026-12-14 | Achintya | 3 | `.venv/bin/python -m pytest -q -p no:cacheprovider` on a scratch copy of PR #18 (`s3-model-prep` @ 66803a1) | 359 passed | Review of Armaan's split, baselines, evaluation and D-021 log checks; `tests/test_model.py` 36 passed. The first run stalled on the first-ever scikit-learn import in my venv (cold import, not the code); reran fine. 1 warning (urllib3/LibreSSL) |
 | 2026-12-14 | Achintya | 3 | `python -m src.model.baselines` from PR #18 @ 66803a1 on my data (scratch copy, log kept in scratch) | match | train 8,973,521 / validation 1,430,251, test not read. Validation: always on time F1 0 / PR-AUC 0.2249 / ROC-AUC 0.5; prev_leg_late 0.2863 / 0.2600 / 0.5601; variant (information only) 0.4456 / 0.3280 / 0.6425. Same as Armaan's |
 | 2026-12-14 | Achintya | 3 | `.venv/bin/python -m pytest -q -p no:cacheprovider` | 359 passed | On `main` @ af9b1ec after merging PR #17 (transactions) and PR #18 (split, baselines, evaluation). 1 warning (urllib3/LibreSSL) |
+| 2026-12-16 | Armaan | 4 | `.venv/bin/python -m pytest -q` on a scratch copy of `origin/s4-rules` @ e5989c3 | 424 passed | Review of Achintya's rule mining (D-025). 1 warning (urllib3/LibreSSL) |
+| 2026-12-16 | Armaan | 4 | `python -m src.mining.rules` from `origin/s4-rules` @ e5989c3 on my data (scratch copy, transactions hash 31d1b5c6…cdf99) | match | 26 s. Content hash 3e1352db…4b64753 matches Achintya's. 2,637 rules: 148 kept, 1,048 dropped by lift, 1,440 by parent margin, 1 by confidence; 120 of 134 checkable stable; 14 highlights. Lift > 1 on Jan–Apr 2026 for 133 of 134 checkable (D-025 correction confirmed) |
 
 ## Reproducibility targets (from the proposal)
 

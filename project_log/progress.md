@@ -16,6 +16,7 @@ Live status ("who is doing what") lives in `timeline.md`. This file keeps the pe
 - 2026-12-14 | Armaan | src/mining/transactions.py (`origin/s3-transactions` @ 819d78b, scratch copy) | flights_clean 11,951,549 + features + weather_hourly 701,550 -> transactions 2,803,339 | cross-machine check, content hash 31d1b5c6…cdf99 matches Achintya's; ties 19,463, Cause=Unknown 90
 - 2026-12-14 | Armaan | src/flights/clean.py build functions (scratch, nothing written) | 18,809,412 raw -> flights_all 18,809,410 -> flights_clean 11,951,549 | D-021 item 2 log lines: round trip 0 / 8 differ, block time 358 differ (157 at ±60 min); both content hashes unchanged
 - 2026-12-14 | Armaan | src/model/baselines.py | features train 8,973,521 + validation 1,430,251 (test not read) -> scores only | validation: always on time F1 0 / PR-AUC 0.2249 / ROC-AUC 0.5; prev_leg_late F1 0.2863 / 0.2600 / 0.5601; variant with not_departed (information only) 0.4456 / 0.3280 / 0.6425. Train within 0.01 on every metric. Per-group reports by carrier, origin, hour (hours 1–4, 429 flights, under min_n) and season logged. 17 s. Log: logs/baselines_20261214-1711.log
+- 2026-12-16 | Armaan | src/mining/rules.py (`origin/s4-rules` @ e5989c3, scratch copy) | transactions 2,803,339 (train 2,054,055) -> rules 2,637 (148 kept, 14 highlights) | cross-machine check, content hash 3e1352db…4b64753 matches Achintya's; 120 of 134 checkable stable; relative confidence change logged for Weather and 180+ rules
 
 ## Requests for the other owner
 <!-- YYYY-MM-DD | from -> to | file | what's needed | status -->
