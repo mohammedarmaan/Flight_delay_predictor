@@ -413,7 +413,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - Logistic regression: one-hot for `carrier`, `origin`, `dest`, `prev_leg_status`, `dep_hour_local`, `month` and `day_of_week` (categories with fewer than 100 training rows are pooled; unseen ones are ignored). Every other column gets median imputation (training medians), a missing-value flag per column with missing values, and standard scaling. Class weight `balanced`, as in `plan.md`.
      - Decision tree and random forest: the four string columns as integer codes (sorted training categories), booleans as 0/1, and missing values left as NaN (scikit-learn 1.6 handles them natively).
      - LightGBM: the four string columns as native categorical features, and missing values left as NaN.
-     - **Class weights:** only logistic regression is weighted (`balanced`). The decision tree, random forest and LightGBM are unweighted; the validation threshold (D-023) handles the 23% positive rate, and PR-AUC doesn't depend on weights that only rescale scores.
+     - **Class weights:** only logistic regression is weighted (`balanced`). The decision tree, random forest and LightGBM are unweighted: weights would change how they are fitted, and the validation threshold (D-023) already handles the 23% positive rate.
   2. **Training rows.**
      - Decision tree and LightGBM use all training rows.
      - Logistic regression uses a fixed 1M-row subsample: the first 1M positions of the D-023 permutation (seed 6220), the same for every setting. If its size learning curve (item 5) still gains more than 0.005 PR-AUC from 50% to 100% of the 1M, the subsample is raised to 3M and the change is logged.
@@ -462,6 +462,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (6) Don't save test predictions: no new data file, but Step 5 would need the test set scored a second time.
   - (8) Check reproducibility by rerunning the test run: it would score the test set again.
 - **Revision 1 (2026-12-16, after Achintya's review):** saves the test predictions with a new `TEST_PREDICTIONS` schema and the frozen threshold with the final model; makes LightGBM deterministic with a fixed thread count; adds the cross-machine check on validation score hashes; trains the forest on 3M rows from the start; states that test is the honest estimate; states the class weights. Approvals reset.
+- **Wording note (2026-12-16, Armaan, after Achintya's approval note):** item 1's class-weight sentence no longer says weights "only rescale scores" (they change how the trees are fitted). The decision is unchanged.
 - **Approved by:** [x] Achintya (2026-12-16, revision 1) [x] Armaan (2026-12-16, revision 1)
 
 ### D-025: Rule mining settings (`src/mining/rules.py`)
