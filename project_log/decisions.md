@@ -450,4 +450,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Revision 0: Achintya does all of Step 5 (including the rules check), closes it without agreement, writes the report without review, and approves every decision about Achintya's Step 5 and 6 work alone. Faster, but neither the rules nor the report would get an independent check before submission (Armaan's review).
   - Keep both approvals for all Step 5 and 6 decisions: Armaan sees every choice, but each one waits for Armaan.
 - **Revision 1 (2026-12-16, after Armaan's review):** Armaan keeps the rules cross-check in Step 5; Step 5 closes with agreement, as in `plan.md`; Armaan reviews the report sections about Armaan's work and the conclusions and limitations before submission; Achintya's solo approval is limited to Achintya's own analysis choices, and findings or report text about Armaan's models or the flight data need both. Approvals reset.
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-16, revision 1) [ ] Armaan
