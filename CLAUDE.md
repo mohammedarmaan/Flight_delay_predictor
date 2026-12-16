@@ -23,8 +23,11 @@ At the start of every session, if the user hasn't said who they are, ask: "Am I 
 | Transactions and rule mining | Achintya | `src/mining/` |
 | Flights cleaning, flight features | Armaan | `src/flights/` |
 | Split, baselines, models, evaluation | Armaan | `src/model/` |
+| Step 5 model analysis (per-group reports, SHAP, predictions) | Achintya | `src/analysis/` |
 | Shared contract and utilities | Both (changes need a decision) | `src/schemas.py`, `src/utils/` |
 | Feature assembly | Both | `src/build_features.py` |
+
+Steps 5 and 6 (D-026 rev 1): Achintya does the Step 5 model analysis, Armaan does the Step 5 rules cross-check, and each agrees to the other's findings. Achintya drafts the whole report; Armaan reviews the flights, prediction and evaluation sections, the conclusions and the limitations before it is final. Both write and record the video.
 
 Only edit files in the current user's track. If a change is needed in the other person's files, don't make it. Add it under "Requests" in `project_log/progress.md` and tell the user.
 
@@ -37,6 +40,7 @@ Only edit files in the current user's track. If a change is needed in the other 
    - `git push origin <branch>`,
    - a one-line PR title and description.
 2. **No silent decisions.** Anything that changes data handling, features, splits, metrics, schemas, folder layout, or the other person's work is a decision. Write it in `project_log/decisions.md` as PROPOSED and stop. Implement it only after the user confirms that **both** members approved. Then mark it APPROVED with the date.
+   - **Exception (D-026 item 6), from Step 5 on:** Achintya's own analysis choices (e.g. the SHAP library and sample size, figures, new schemas for Achintya's own outputs) are still written in `decisions.md`, but are APPROVED when Achintya approves; the entry says `Approved by: [x] Achintya (date) — Armaan's approval not needed (D-026)`. Still both: findings or report text about Armaan's models or the flight data; anything that changes Armaan's files or outputs; any change to an existing schema, `src/utils/` or `src/build_features.py`; anything about the video.
 3. **One step at a time.** Work only on the current step in `project_log/progress.md`. The tasks, done-criteria, and expected decisions for each step are in `project_log/plan.md`; read that step's section before starting. When it's done:
    - summarize what changed,
    - update `progress.md`,
