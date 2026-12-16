@@ -22,9 +22,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 4. `src/mining/rules.py`, the `RULES` schema and 55 tests done; `data/mining/rules.parquet` built (148 rules kept, 120 of 134 stable, 14 highlights); 424 tests pass. Moving to review. Asked Armaan for a D-024 revision (save test predictions and the threshold; deterministic LightGBM).
-**Next:** Armaan reruns `rules.py` and compares the content hash; then Step 5 after the Step 4 close.
-**Waiting on:** Armaan's review of the rules PR and Armaan's rerun; D-024 revision 1; Armaan's tick on D-026 revision 1.
+**Now:** Step 4: my part is merged (rules PR #22). Waiting for Armaan's training run, then reviewing his `train.py` PR and doing the cross-machine validation-hash check.
+**Next:** review `s4-train` (D-024: code, tests, the fixed-order forest `predict_proba`), rerun training here and compare the validation score hashes; then the Step 4 close and Step 5 (`src/analysis/`, D-026).
+**Waiting on:** Armaan's training run (started 01:36, about 7–8 h) and Armaan's validation score hashes.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -62,6 +62,7 @@
 - 2026-12-15: full-data check: `mlxtend.fpgrowth` on all 2,054,055 training transactions at 0.5% took 2.29 h and gives the same 4,266 itemsets and counts as the counted FP-Growth (8.5 s). Added to D-025's evidence.
 - 2026-12-15: D-025 rev 1 approved by both (Armaan reproduced it with an independent Apriori) and merged (PR #20). Wrote `src/mining/rules.py`, the `RULES` schema and 55 tests; 424 tests pass. Built `data/mining/rules.parquet`: 2,637 candidates, 148 kept, 120 of 134 stable, 14 highlights, same counts as the D-025 evidence. Found and corrected an evidence error in D-025 (lift > 1 shares were over all 148 rules, not the 134 checkable: 99.3%, not 89.9%; no setting changes). Moved to review.
 - 2026-12-16: `python -m src.mining.rules --check-mlxtend`: `rules.py` matches `mlxtend.fpgrowth` on all 2,054,055 training transactions (4,266 itemsets and counts identical; mlxtend 2.67 h, counted 8.7 s); content hash unchanged (3e1352db…4753). Proposed D-026 (Steps 5–6 split; PR on `s5-d026-split`); revision 1 after Armaan's review (Armaan keeps the rules cross-check, Step 5 closes with agreement, Armaan reviews the report parts about Armaan's work, solo approval only for Achintya's own analysis choices). Achintya approved rev 1; waiting on Armaan.
+- 2026-12-16: D-024 rev 1 approved by both and merged (PR #21; wording note PR #25). D-026 rev 1 approved by both (PR #23) and applied to `plan.md` and `CLAUDE.md` (PR #24). Armaan reproduced the rules hash; merged main into `s4-rules` (424 tests pass) and PR #22 merged. My Step 4 work is merged.
 
 ---
 
@@ -105,6 +106,6 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
-| 4. Mining | Dec 1 – 7 | 👀 | 🔄 | |
+| 4. Mining | Dec 1 – 7 | ✅ | 🔄 | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
