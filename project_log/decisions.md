@@ -606,3 +606,44 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (5) 20 + 20 purely random predictions: unbiased but would mostly show easy cases; the most confident errors show where the model is surely wrong.
   - (1) Read the delay causes to explain the false negatives: useful, but CLAUDE.md allows delay causes only in rule mining; changing that needs both approvals.
 - **Approved by:** [x] Achintya (2026-12-16) — Armaan's approval not needed (D-026)
+
+### D-029: Report structure follows the course template
+- **Status:** PROPOSED (2026-12-16, Achintya)
+- **Scope:** how the Step 6 report is organised, where the limitations and notes in `plan.md` go, Armaan's review scope restated in the template's section names (D-026 rev 1 item 3), one new script for sample records, and repository access for the graders. It changes `plan.md` Step 6, the `CLAUDE.md` roles paragraph and the figure placement in D-027 item 6 and D-028 item 6, and concerns Armaan's repository, so it needs **both** approvals (the D-026 item 6 exception does not cover it).
+- **Evidence:** the course's *CS 6220: Project Report Template* (2 pages, read 2026-12-16; kept locally, not committed) asks to "precisely follow the format" and warns that "not following these requirements can result in point deduction". Its sections, in order: Team Members and Github Link; Project Overview; Input Data; Problem; Evidence of Success; Evidence of Meaningfulness; Conclusions. It has no Limitations, Methods or Appendix section. It asks for "a few data records" in Input Data, the metric and **why it was chosen** plus "at least 1 result demonstrating how you tuned the hyper-parameters" in Evidence of Success, and Conclusions in **one paragraph** with 1–2 next steps. `plan.md` and D-026 use other section names ("flights, prediction and evaluation sections, the introduction, conclusions and limitations"). `gh repo view` (2026-12-16): `mohammedarmaan/Flight_delay_predictor` is **private**.
+- **Proposal:**
+  1. **Sections:** the report uses the template's seven headings, word for word and in order, and no other top-level section except the appendix in item 4. Problem, Evidence of Success and Evidence of Meaningfulness each have two subsections, **Prediction** and **Pattern mining**, in that order.
+  2. **What goes where** (the requirements checklist; Step 6 is done when every row is met):
+
+     | Section | Content | Source |
+     |---|---|---|
+     | Team Members and Github Link | Achintya Shah, Mohammed Armaan; repo link (item 6) | — |
+     | Project Overview | one short paragraph on topic and goals; 1–2 short paragraphs of highlights (final model's test scores vs. baselines; 2–3 highlight rules); about half a page | test log, `rules.parquet` |
+     | Input Data | BTS flights (period, top-30 origins, exclusions and counts), NOAA LCDv2 weather, holidays; the features and transactions built from them; **sample records** (item 5) | Steps 1–3 logs |
+     | Problem | Prediction: `ArrDel15` at scheduled departure − 2 h, time split. Pattern mining: rules for delay cause and severity among delayed flights | proposal |
+     | Evidence of Success: Prediction | F1, PR-AUC, ROC-AUC and **why** (about 22% of validation flights are delayed, so accuracy misleads; PR-AUC focuses on the delayed class; threshold on validation); validation and test scores vs. both baselines; tuning result | D-006, D-023, D-024; M1, M5; `train_complexity_curves` |
+     | Evidence of Success: Pattern mining | support, confidence, lift, leverage, conviction and why; rule counts; tuning result | D-025; F1, F9; F4 |
+     | Evidence of Meaningfulness: Prediction | no significant over- or underfitting (curves, gaps); per-group quality; confusion matrix; how the 20 + 20 flights were picked and what they show | `train_size_curves`, M5, M6, M9, D-028 items 3–5, M7 |
+     | Evidence of Meaningfulness: Pattern mining | interestingness; which rules can be dropped without losing much (lift and parent pruning); stability; Armaan's check of 10 transactions behind top rules and contradictions | F1–F3, F5–F8; Step 5 findings |
+     | Conclusions | one paragraph: main achievements and 1–2 next steps | — |
+
+  3. **Limitations and notes** (from `plan.md` Step 6), placed where they qualify a result:
+     - Weather is observed at the cutoff, not forecast → Evidence of Meaningfulness: Prediction (with the false negatives); forecast weather as a next step in Conclusions.
+     - Same-day schedule changes are not visible → Evidence of Meaningfulness: Prediction.
+     - Only the top-30 airports → Input Data.
+     - Test covers only spring and summer (D-023 item 5) → Evidence of Meaningfulness: Prediction (per-group by season).
+     - Test scores are the honest estimate, validation scores optimistic (D-024 item 6) → Evidence of Success: Prediction.
+     - The 0.03 confidence floor drops 1 rule; lift and the parent margin do the pruning → Evidence of Success: Pattern mining.
+     - The absolute 0.05 stability band is loose for rare consequents (`Wx=Rain → Cause=Weather` −26% relative, `Carrier=OO → Severity=180+` +44%) → Evidence of Meaningfulness: Pattern mining.
+  4. **Appendix:** one section after Conclusions, titled "Appendix: supporting figures", holding only the figures D-027 and D-028 place there (F2, F4, F7, F9; M2, M3, M4, M8), each referenced from the section it supports. Exception: F4 (mining tuning) moves to the main text, because the template asks for a tuning result in Evidence of Success. D-027 item 6 and D-028 item 6 are read with this change.
+  5. **Sample records** (`src/analysis/sample_records.py`, Achintya's folder): writes `logs/sample_records_<YYYYmmdd-HHMM>.log` with 3 rows each from `flights_clean`, `weather_hourly`, `features`, `transactions` and `rules` (kept highlights), training period only, picked with seed 6220, and at most 8 columns per table (shown transposed if wider) so no line is too long. Reads the files only; no change to Armaan's code or outputs. Tests: deterministic with the seed, no test-month rows, line width ≤ 100 characters.
+  6. **Repository access for the graders:** the repo is made **public** when the final commit is pushed (after the timeline is untracked, CLAUDE.md rule 10), so the link in the report works for anyone. Data, models and logs are gitignored and stay private. Armaan, as the repo owner, makes the change.
+  7. **Armaan's review scope** (replaces the section names in D-026 rev 1 item 3, same intent): before the report is final, Armaan reads and agrees to Project Overview (the prediction claims), Input Data (the flights part), Problem: Prediction, Evidence of Success: Prediction, Evidence of Meaningfulness: Prediction, Conclusions, and every limitation from item 3 wherever it lands.
+  8. **After approval:** update `plan.md` Step 6 (the table in item 2 as the checklist, the item 3 placement, the item 7 review scope) and the `CLAUDE.md` roles paragraph (item 7 wording). Each person updates their own timeline section.
+- **Alternatives:**
+  - (1) Our own structure (Introduction, Methods, Results, Limitations): reads like a paper, but the template asks for its own format and deducts points otherwise.
+  - (3) A separate Limitations subsection inside Conclusions: keeps them together, but the template asks for Conclusions in one paragraph.
+  - (4) No appendix (every figure in the sections or dropped): strictest reading of the template, but loses the uncertainty and sensitivity evidence; or ask the course staff whether an appendix is allowed.
+  - (6) Add the course staff as collaborators instead of making the repo public: keeps it private, but needs their GitHub usernames and fails for anyone else given the link.
+  - (5) Hand-copied records in the report: quicker, but not regenerable (Step 6: "all figures can be regenerated from scripts").
+- **Approved by:** [x] Achintya (2026-12-16) [ ] Armaan
