@@ -67,9 +67,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 4 on `s4-train`: tuning run done; final model LightGBM (255 leaves, min_child_samples 3000), validation PR-AUC 0.651, threshold 0.273099 frozen. All four validation score hashes match Achintya's rerun. Next: PR, then the single test run.
-**Next:** after PR #21 merges: `src/model/train.py` per D-024 (`TEST_PREDICTIONS` schema, keeping `RULES` in `ALL_SCHEMAS`): logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table; validation score hashes. Then the single test run with the D-023 item 5 season note, saving predictions and the final model bundle.
-**Waiting on:** nothing
+**Now:** Step 4 done on `s4-train`, in review: final LightGBM frozen (validation PR-AUC 0.651, threshold 0.273099); single test run done: F1 0.616, PR-AUC 0.708, ROC-AUC 0.818, beats both baselines. `test_predictions.parquet` hash cc7c67db…8453.
+**Next:** after the `s4-train` PR merges: Step 5 rules cross-check (rules and pruning, 10 transactions behind top rules, contradictions), D-026.
+**Waiting on:** Achintya's review of the `s4-train` PR
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -94,6 +94,7 @@
 - 2026-12-16: D-024 revision 1 approved by both (wording note added after Achintya's tick). Approved D-026 revision 1. Reviewed Achintya's rules PR (`s4-rules`): `rules.py` hash 3e1352db…4b64753 matches on my data, 424 tests pass, 148 kept / 120 of 134 stable / 14 highlights, D-025 correction (133 of 134) confirmed; the `--check-mlxtend` commit is logs only.
 - 2026-12-16: wrote `train.py`, `test_run.py` and the `TEST_PREDICTIONS` schema per D-024 with 27 tests (461 pass). Found and fixed a non-repeatable forest predict (threaded sums); two smoke runs give identical validation score hashes. Started the full tuning run (01:36).
 - 2026-12-16: tuning run finished (final LightGBM, val PR-AUC 0.651 / F1 0.576); the features file hash and all four validation score hashes match Achintya's rerun. Approved D-029 rev 2.
+- 2026-12-16: single test run: final LightGBM F1 0.616 / PR-AUC 0.708 / ROC-AUC 0.818 on test (prev_leg_late 0.312 / 0.309 / 0.556), beats both baselines; test_predictions.parquet written (hash cc7c67db…8453). Opened the `s4-train` PR.
 
 ---
 
@@ -107,6 +108,6 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
-| 4. Mining | Dec 1 – 7 | 👀 | 🔄 | |
+| 4. Mining | Dec 1 – 7 | 👀 | 👀 | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
