@@ -453,4 +453,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (3) Time-based cross-validation inside the training period: a sturdier choice, but several times the cost. `plan.md` tunes on validation.
   - (4) Choose by validation F1: depends on the threshold, which is itself tuned on validation. PR-AUC is reported alongside it either way.
   - (6) Score all four models on test: more to report, but only one model may be run on test (`plan.md`).
-- **Approved by:** [ ] Achintya [ ] Armaan
+- **Approved by:** [ ] Achintya [x] Armaan (2026-12-15)
