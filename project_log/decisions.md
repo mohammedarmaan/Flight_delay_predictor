@@ -433,7 +433,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-14, revision 1) [x] Armaan (2026-12-15, revision 1; reproduced on Armaan's data with an independent weighted Apriori: 371,250 distinct transactions, 4,266 itemsets, 2,637 candidates, 1,588 with lift > 1, 148 kept with the same split by consequent and antecedent length, 120 of 134 stable. Notes, not blocking: the 0.03 confidence floor drops 1 rule at these settings, so the report should say lift and the margin do the pruning; please also log the relative confidence change for the weather and 180+ rules, where an absolute 0.05 is loose)
 
 ### D-026: Steps 5 and 6 mostly done by Achintya; video by both
-- **Status:** PROPOSED (2026-12-16, Achintya; revision 1)
+- **Status:** APPROVED (2026-12-16, revision 1)
 - **Scope:** changes the work split (D-008) for Steps 5 and 6, the Step 5 and 6 tasks in `plan.md`, the ownership table in `CLAUDE.md`, and who approves Achintya's own analysis choices from Step 5 on (`CLAUDE.md` rule 2). Steps 0–4 and the code each person already owns are unchanged.
 - **Proposal:**
   1. **Step 5 (cross-check).**
@@ -450,4 +450,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Revision 0: Achintya does all of Step 5 (including the rules check), closes it without agreement, writes the report without review, and approves every decision about Achintya's Step 5 and 6 work alone. Faster, but neither the rules nor the report would get an independent check before submission (Armaan's review).
   - Keep both approvals for all Step 5 and 6 decisions: Armaan sees every choice, but each one waits for Armaan.
 - **Revision 1 (2026-12-16, after Armaan's review):** Armaan keeps the rules cross-check in Step 5; Step 5 closes with agreement, as in `plan.md`; Armaan reviews the report sections about Armaan's work and the conclusions and limitations before submission; Achintya's solo approval is limited to Achintya's own analysis choices, and findings or report text about Armaan's models or the flight data need both. Approvals reset.
-- **Approved by:** [x] Achintya (2026-12-16, revision 1) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-16, revision 1) [x] Armaan (2026-12-16, revision 1)
