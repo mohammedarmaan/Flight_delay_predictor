@@ -62,7 +62,7 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 4 started. Timed the four models on train and validation and proposed D-024 (features, training rows, search space, final-model rule, learning curves, one test run). Approved D-025 (Achintya's mining settings) after reproducing it.
+**Now:** Step 4 started. Timed the four models on train and validation and proposed and approved D-024 (features, training rows, search space, final-model rule, learning curves, one test run); waiting for Achintya. Approved D-025 (Achintya's mining settings) after reproducing it.
 **Next:** after D-024 is approved: `src/model/train.py`: logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table. Test set once, on the chosen model, with the D-023 item 5 season note.
 **Waiting on:** Achintya's review of D-024
 **Achintya is waiting on me for:** nothing
