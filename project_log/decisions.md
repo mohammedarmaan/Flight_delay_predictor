@@ -608,7 +608,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Approved by:** [x] Achintya (2026-12-16) — Armaan's approval not needed (D-026)
 
 ### D-029: Report structure follows the course template
-- **Status:** PROPOSED (2026-12-16, Achintya; revision 2)
+- **Status:** APPROVED (2026-12-16, revision 2)
 - **Revision 1 (2026-12-16, after Armaan's review):** Armaan's review scope adds the Pattern mining Meaningfulness text that reports his Step 5 findings, and Input Data explicitly covers the flight features and the features sample records (items 2, 5, 7); the honest-estimate note adds that test has a higher delay rate than validation, so each PR-AUC is read against its own baseline (items 2, 3); the appendix is used only if the course staff allow it, otherwise none (items 1, 4). Approvals reset.
 - **Revision 2 (2026-12-16, after Armaan's review):** the appendix is unconditional, as in item 4, with no staff check (items 1, 4). Approvals reset.
 - **Scope:** how the Step 6 report is organised, where the limitations and notes in `plan.md` go, Armaan's review scope restated in the template's section names (D-026 rev 1 item 3), one new script for sample records, and repository access for the graders. It changes `plan.md` Step 6, the `CLAUDE.md` roles paragraph and the figure placement in D-027 item 6 and D-028 item 6, and concerns Armaan's repository, so it needs **both** approvals (the D-026 item 6 exception does not cover it).
@@ -649,4 +649,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (4) No appendix and no figures beyond the main text: strictest, but the uncertainty and sensitivity evidence would not be reachable from the report.
   - (6) Add the course staff as collaborators instead of making the repo public: keeps it private, but needs their GitHub usernames and fails for anyone else given the link.
   - (5) Hand-copied records in the report: quicker, but not regenerable (Step 6: "all figures can be regenerated from scripts").
-- **Approved by:** [x] Achintya (2026-12-16) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-16) [x] Armaan (2026-12-16, revision 2; repo already made public on 2026-12-16, so item 6's "at the final commit" is already met)
