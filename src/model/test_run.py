@@ -98,6 +98,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     with pd.option_context("display.width", 200, "display.float_format", "{:.4f}".format):
         log.info("test scores (the honest estimate; validation chose the model and threshold):\n%s",
                  pd.DataFrame(rows).to_string(index=False))
+        final_m = rows[0]
+        beats = all(final_m["f1"] > r["f1"] and final_m["pr_auc"] > r["pr_auc"] for r in rows[1:])
+        log.info("final model beats both baselines on test (F1 and PR-AUC): %s", "YES" if beats else "NO")
         scored = test.assign(score=score)
         for g in GROUPS:
             if g == "season":

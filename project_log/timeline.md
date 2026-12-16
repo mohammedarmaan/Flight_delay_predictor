@@ -67,9 +67,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 4 on `s4-train`: wrote `src/model/prep.py`, `train.py`, `test_run.py`, the `TEST_PREDICTIONS` schema and 27 tests (461 pass). Full tuning run started 2026-12-16 01:36 (about 7–8 h).
+**Now:** Step 4 on `s4-train`: tuning run done; final model LightGBM (255 leaves, min_child_samples 3000), validation PR-AUC 0.651, threshold 0.273099 frozen. All four validation score hashes match Achintya's rerun. Next: PR, then the single test run.
 **Next:** after PR #21 merges: `src/model/train.py` per D-024 (`TEST_PREDICTIONS` schema, keeping `RULES` in `ALL_SCHEMAS`): logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table; validation score hashes. Then the single test run with the D-023 item 5 season note, saving predictions and the final model bundle.
-**Waiting on:** the tuning run
+**Waiting on:** nothing
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -93,6 +93,7 @@
 - 2026-12-16: merged `main` (D-025) into `s4-d024-models`, D-024 kept before D-025. Asked for changes to D-026 (keep my rules cross-check, Step 5 closes with agreement, I review the report sections on my work). Wrote D-024 revision 1 with Achintya's requested changes; approvals reset.
 - 2026-12-16: D-024 revision 1 approved by both (wording note added after Achintya's tick). Approved D-026 revision 1. Reviewed Achintya's rules PR (`s4-rules`): `rules.py` hash 3e1352db…4b64753 matches on my data, 424 tests pass, 148 kept / 120 of 134 stable / 14 highlights, D-025 correction (133 of 134) confirmed; the `--check-mlxtend` commit is logs only.
 - 2026-12-16: wrote `train.py`, `test_run.py` and the `TEST_PREDICTIONS` schema per D-024 with 27 tests (461 pass). Found and fixed a non-repeatable forest predict (threaded sums); two smoke runs give identical validation score hashes. Started the full tuning run (01:36).
+- 2026-12-16: tuning run finished (final LightGBM, val PR-AUC 0.651 / F1 0.576); the features file hash and all four validation score hashes match Achintya's rerun. Approved D-029 rev 2.
 
 ---
 
