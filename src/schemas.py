@@ -287,9 +287,56 @@ TRANSACTIONS = Schema(
 )
 
 
+# ---------------------------------------------------------------------------
+# rules  (owner: Achintya, src/mining/rules.py, Step 4, D-025)
+# ---------------------------------------------------------------------------
+
+RULE_STATUSES = ("kept", "dropped_confidence", "dropped_lift", "dropped_parent")
+RULE_MEASURES = ("support", "confidence", "lift", "leverage", "conviction")
+# Stability periods (D-025 item 8). All of 2024-25 (the mining data) is the measure columns themselves.
+RULE_PERIODS = ("janapr_2425", "janapr_2026")
+
+RULES = Schema(
+    name="rules",
+    path="data/mining/rules.parquet",
+    columns=(
+        Column("rule", "string", False, "key", "'A, B -> C' with the antecedent items sorted; '{} -> C' is the base rate"),
+        Column("antecedent", "object", False, "mining_only", "Sorted list of antecedent items (one or more)"),
+        Column("consequent", "string", False, "mining_only", "Exactly one Cause= or Severity= item; never Cause=Unknown"),
+    ) + tuple(
+        Column(m, "float64", False, "mining_only", f"{m} on the training transactions (2024-25)"
+               + ("; inf when confidence is 1" if m == "conviction" else ""))
+        for m in RULE_MEASURES
+    ) + (
+        Column("antecedent_support", "float64", False, "mining_only", "Support of the antecedent on the training transactions"),
+        Column("status", "string", False, "mining_only", "kept | dropped_confidence | dropped_lift | dropped_parent (first filter failed)"),
+        Column("beaten_by", "string", True, "mining_only",
+               "dropped_parent only: the more general rule (same consequent) with the highest confidence that it fails to beat by the margin"),
+    ) + tuple(
+        Column(f"rank_{m}", "Int32", True, "mining_only", f"Kept rules only: rank by {m} within the consequent, 1 = highest; ties by rule text")
+        for m in RULE_MEASURES
+    ) + tuple(
+        Column(f"{m}_{p}", "float64", True, "mining_only",
+               f"Kept rules only: {m} on {'Jan-Apr 2024-25' if p == 'janapr_2425' else 'Jan-Apr 2026'}; null if the antecedent has no rows there")
+        for p in RULE_PERIODS for m in ("support", "confidence", "lift")
+    ) + (
+        Column("stable", "boolean", True, "mining_only",
+               "Kept rules only (null if not checkable): lift > 1 on Jan-Apr 2026, |confidence change| <= 0.05 and "
+               "support ratio in [0.5, 2] against Jan-Apr 2024-25"),
+        Column("highlight", "boolean", False, "mining_only", "One of the 2 kept, stable rules per consequent with the best mean rank"),
+    ),
+    primary_key=("rule",),
+    sort_by=("consequent", "rule"),
+    notes="One row per candidate rule (minimum support met). The 'kept vs. dropped, and why' table (D-025 item 10).",
+)
+
+
 ALL_SCHEMAS: Dict[str, Schema] = {
-    s.name: s for s in (FLIGHTS_ALL, FLIGHTS_CLEAN, WEATHER_HOURLY, FEATURES, TRANSACTIONS)
+    s.name: s for s in (FLIGHTS_ALL, FLIGHTS_CLEAN, WEATHER_HOURLY, FEATURES, TRANSACTIONS, RULES)
 }
+
+# Columns holding a list per row (checked by ``validate``).
+LIST_COLUMNS: Dict[str, str] = {"transactions": "items", "rules": "antecedent"}
 
 
 # ---------------------------------------------------------------------------
@@ -339,10 +386,11 @@ def validate(df: pd.DataFrame, schema: Schema, check_sorted: bool = True) -> pd.
             if n_null:
                 problems.append(f"{col.name}: {n_null} nulls in a non-nullable column")
 
-    if schema.name == "transactions" and "items" in df.columns:
-        bad = df["items"].map(lambda v: not (isinstance(v, (list, tuple)) or hasattr(v, "tolist")))
+    list_col = LIST_COLUMNS.get(schema.name)
+    if list_col and list_col in df.columns:
+        bad = df[list_col].map(lambda v: not (isinstance(v, (list, tuple)) or hasattr(v, "tolist")))
         if bad.any():
-            problems.append(f"items: {int(bad.sum())} rows are not lists")
+            problems.append(f"{list_col}: {int(bad.sum())} rows are not lists")
 
     pk = [c for c in schema.primary_key if c in df.columns]
     if len(pk) == len(schema.primary_key):
