@@ -187,23 +187,38 @@ Armaan's step 1 must be merged first, because Achintya's join needs `cutoff_ts`.
 
 ## Step 6: Report and video
 
-Roles per D-026 rev 1:
-**Achintya** drafts the whole report: data, weather, pattern mining, flights, prediction and evaluation sections, plus the introduction, conclusions and limitations.
-**Armaan** reads and agrees to the flights, prediction and evaluation sections, the conclusions and the limitations before the report is final, so the numbers and claims match the D-024 logs and the test run.
+Roles per D-026 rev 1, with the review scope in the template's section names (D-029 item 7):
+**Achintya** drafts the whole report.
+**Armaan** reads and agrees to these parts before the report is final, so the numbers and claims match the D-024 logs, the test run and his Step 5 findings: Project Overview (the prediction claims); Input Data (the flights part, including the flight features and the features sample records); Problem: Prediction; Evidence of Success: Prediction; Evidence of Meaningfulness: Prediction; the Evidence of Meaningfulness: Pattern mining text that reports his Step 5 findings; Conclusions; and every limitation below, wherever it lands.
 **Both:** the video script and recording.
 
-**Limitations to include**
-- Weather is observed at the cutoff, not forecast.
-- Same-day schedule changes are not visible in the data.
-- Only the top-30 airports are covered.
+**Report structure (D-029):** the course template's seven headings, word for word and in order: Team Members and Github Link; Project Overview; Input Data; Problem; Evidence of Success; Evidence of Meaningfulness; Conclusions. Problem, Evidence of Success and Evidence of Meaningfulness each have two subsections, **Prediction** and **Pattern mining**. One appendix after Conclusions, "Appendix: supporting figures" (F2, F7, F9; M2, M3, M4, M8), each referenced from the section it supports; F4 is in the main text (mining tuning result).
 
-**Notes to include**
-- Rule stability uses an absolute 0.05 confidence change, which is loose for rare consequents: `Wx=Rain → Cause=Weather` (−26% relative) and `Carrier=OO → Severity=180+` (+44%) still count as stable (Armaan's review of the rules, 2026-12-16; relative changes in `logs/rules_*.log`).
-- Lift and the parent margin do the pruning; the 0.03 confidence floor drops 1 rule (Armaan's D-025 note).
-- Test scores are the honest estimate; validation scores are optimistic (D-024 item 6).
+**Checklist (D-029 item 2): Step 6 is done when every row is met**
+
+| Section | Content | Source |
+|---|---|---|
+| Team Members and Github Link | Achintya Shah, Mohammed Armaan; https://github.com/mohammedarmaan/Flight_delay_predictor (public since 2026-12-16) | — |
+| Project Overview | one short paragraph on topic and goals; 1–2 short paragraphs of highlights (final model's test scores vs. baselines; 2–3 highlight rules); about half a page | test log, `rules.parquet` |
+| Input Data | BTS flights (period, top-30 origins, exclusions and counts), NOAA LCDv2 weather, holidays; the features built from them, including the flight features (previous leg, congestion, schedule and turnaround, D-012, D-020) and the weather and holiday features (D-019); the transactions; sample records from `src/analysis/sample_records.py`, including the features records | Steps 1–3 logs; D-019, D-020, D-022 |
+| Problem | Prediction: `ArrDel15` at scheduled departure − 2 h, time split. Pattern mining: rules for delay cause and severity among delayed flights | proposal |
+| Evidence of Success: Prediction | F1, PR-AUC, ROC-AUC and why (about 22% of validation flights are delayed, so accuracy misleads; PR-AUC focuses on the delayed class; threshold on validation); validation and test scores vs. both baselines, each PR-AUC read against its own split's delay rate; tuning result | D-006, D-023, D-024; M1, M5; `train_complexity_curves` |
+| Evidence of Success: Pattern mining | support, confidence, lift, leverage, conviction and why; rule counts; tuning result | D-025; F1, F9; F4 |
+| Evidence of Meaningfulness: Prediction | no significant over- or underfitting (curves, gaps); per-group quality; confusion matrix; how the 20 + 20 flights were picked and what they show | `train_size_curves`, M5, M6, M9, D-028 items 3–5, M7 |
+| Evidence of Meaningfulness: Pattern mining | interestingness; which rules can be dropped without losing much (lift and parent pruning); stability; Armaan's Step 5 findings (10 transactions behind top rules, contradictions between related rules) | F1–F3, F5–F8; Step 5 findings |
+| Conclusions | one paragraph: main achievements and 1–2 next steps | — |
+
+**Limitations and notes, and where they go (D-029 item 3)**
+- Weather is observed at the cutoff, not forecast → Evidence of Meaningfulness: Prediction (with the false negatives); forecast weather as a next step in Conclusions.
+- Same-day schedule changes are not visible in the data → Evidence of Meaningfulness: Prediction.
+- Only the top-30 airports are covered → Input Data.
+- Test covers only spring and summer (D-023 item 5) → Evidence of Meaningfulness: Prediction (per-group by season).
+- Test scores are the honest estimate; validation scores are optimistic (D-024 item 6). Test also has a higher delay rate than validation (27.6% vs. 22.5%), which raises every model's PR-AUC, including the always-on-time baseline's (PR-AUC = delay rate); so test and validation PR-AUC are each read against their own baseline, not compared raw → Evidence of Success: Prediction.
+- Lift and the parent margin do the pruning; the 0.03 confidence floor drops 1 rule (Armaan's D-025 note) → Evidence of Success: Pattern mining.
+- Rule stability uses an absolute 0.05 confidence change, which is loose for rare consequents: `Wx=Rain → Cause=Weather` (−26% relative) and `Carrier=OO → Severity=180+` (+44%) still count as stable (Armaan's review of the rules, 2026-12-16; relative changes in `logs/rules_*.log`) → Evidence of Meaningfulness: Pattern mining.
 
 **Done when**
-- Every PDF requirement is checked off.
-- Armaan has agreed to the sections listed above (D-026 item 3).
-- All figures can be regenerated from scripts.
+- Every row of the checklist above is met, and the template's format is followed exactly.
+- Armaan has agreed to the parts listed above (D-026 item 3, D-029 item 7).
+- All figures and sample records can be regenerated from scripts.
 - Copied code is cited.
