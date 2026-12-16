@@ -388,6 +388,82 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Chronological learning curves: they mix the size effect with drift.
 - **Approved by:** [x] Achintya (2026-12-14) [x] Armaan (2026-12-14)
 
+### D-024: Models, tuning and the final-model rule (`src/model/train.py`)
+- **Status:** APPROVED (2026-12-16, revision 1)
+- **Scope:** Armaan's Step 4 decisions from `plan.md`: the hyperparameter search space and how the final model is chosen. Also the features each model uses, how much training data each gets, the learning curves, the single test-set run, reproducibility and the outputs. Adds a `TEST_PREDICTIONS` schema (CLAUDE.md rule 4). (D-025 is Achintya's mining decision.)
+- **Evidence (2026-12-14/15, Armaan, `main` @ 025b949, `features.parquet` hash `d1b3e0ea…40d1`, scratch scripts, train and validation only, test not read):**
+  - Training matrix: 8,973,521 × 56 features, 2.0 GB as float32. 17.7% of the values are missing, mostly destination weather (uncovered destinations) and gusts.
+  - Fit time and validation scores at default-like settings. Subsamples are nested random draws, seed 6220. Machine: 10 cores, 16 GB.
+
+    | Model | Train rows | Fit | Val PR-AUC | Val ROC-AUC | Val F1 |
+    |---|---|---|---|---|---|
+    | Logistic regression (one-hot, balanced, C = 1) | 1M | 87 s | 0.529 | 0.754 | 0.514 |
+    | Logistic regression | 3M | 237 s | 0.530 | 0.754 | 0.514 |
+    | Decision tree (depth 12, leaf 100) | 1M | 18 s | 0.597 | 0.767 | 0.537 |
+    | Decision tree | 9.0M (all) | 186 s | 0.605 | 0.771 | 0.541 |
+    | Random forest (100 trees, leaf 50, sqrt) | 500k | 25 s | 0.609 | 0.785 | 0.547 |
+    | Random forest | 1M | 56 s | 0.613 | 0.787 | 0.550 |
+    | LightGBM (500 trees, 127 leaves, lr 0.05) | 1M | 82 s | 0.639 | 0.800 | 0.569 |
+    | LightGBM | 9.0M (all) | 229 s | 0.647 | 0.806 | 0.574 |
+
+  - Best baseline on validation (D-023): previous leg late, PR-AUC 0.260, F1 0.286. Every model above beats it by a wide margin.
+  - More data barely helps logistic regression (1M → 3M: +0.001) or the forest (500k → 1M: +0.004). LightGBM on all data was still improving at tree 500. Its train PR-AUC (on 1M training rows) was 0.692, against 0.647 on validation.
+- **Proposal:**
+  1. **Features.** All 56 `feature` columns of `FEATURES`, and nothing else: no key, meta or target column. Category lists come from the training rows only.
+     - Logistic regression: one-hot for `carrier`, `origin`, `dest`, `prev_leg_status`, `dep_hour_local`, `month` and `day_of_week` (categories with fewer than 100 training rows are pooled; unseen ones are ignored). Every other column gets median imputation (training medians), a missing-value flag per column with missing values, and standard scaling. Class weight `balanced`, as in `plan.md`.
+     - Decision tree and random forest: the four string columns as integer codes (sorted training categories), booleans as 0/1, and missing values left as NaN (scikit-learn 1.6 handles them natively).
+     - LightGBM: the four string columns as native categorical features, and missing values left as NaN.
+     - **Class weights:** only logistic regression is weighted (`balanced`). The decision tree, random forest and LightGBM are unweighted; the validation threshold (D-023) handles the 23% positive rate, and PR-AUC doesn't depend on weights that only rescale scores.
+  2. **Training rows.**
+     - Decision tree and LightGBM use all training rows.
+     - Logistic regression uses a fixed 1M-row subsample: the first 1M positions of the D-023 permutation (seed 6220), the same for every setting. If its size learning curve (item 5) still gains more than 0.005 PR-AUC from 50% to 100% of the 1M, the subsample is raised to 3M and the change is logged.
+     - The random forest uses a fixed 3M-row subsample from the start: the first 3M positions of the same permutation (so it contains the 1M). Estimated at about 10 minutes per 300-tree fit, about 1 hour for its 6 fits.
+     - Every model is trained on the training period only, never on train plus validation. That keeps the validation threshold and the comparison fair.
+  3. **Search space (grid, every fit seeded 6220, scored by validation PR-AUC):**
+     - Logistic regression: C ∈ {0.01, 0.1, 1, 10} (4 fits).
+     - Decision tree: `max_depth` ∈ {6, 8, 10, 12, 14, 16, 20}, `min_samples_leaf` ∈ {100, 1000} (14 fits).
+     - Random forest: 300 trees, `max_features` ∈ {sqrt, 0.3}, `min_samples_leaf` ∈ {20, 50, 200} (6 fits).
+     - LightGBM: learning rate 0.05, up to 3,000 trees with early stopping on validation PR-AUC (patience 100), `num_leaves` ∈ {63, 127, 255}, `min_child_samples` ∈ {100, 1000}, feature and bagging fraction 0.8 (6 fits). Always run with `deterministic=True`, `force_col_wise=True`, `num_threads=8` and `seed=6220` (CLAUDE.md rule 7).
+     - scikit-learn models use `random_state=6220`. Their results don't depend on `n_jobs`.
+     - If a model's best setting is on an edge of its grid, the grid is extended once in that direction and the extension is logged.
+     - The total is about 30 fits, a few hours on one machine. A small grid also limits how much validation can be overfitted by the search.
+  4. **Final model rule.**
+     - The final model is the tuned model with the highest validation PR-AUC. PR-AUC is threshold-free and suited to a 23% positive rate.
+     - If two are within 0.002, the simpler one wins, in the order logistic regression < decision tree < random forest < LightGBM.
+     - Its threshold is chosen on validation by the D-023 rule and then frozen.
+     - It must beat both baselines on validation F1 and PR-AUC; otherwise this decision is reopened.
+     - F1 and ROC-AUC are reported next to PR-AUC for every model.
+  5. **Learning curves and the overfitting check.**
+     - Size: the D-023 helper (5, 10, 25, 50 and 100% of each model's training rows, nested, seed 6220) with each model's tuned settings.
+     - Complexity: train and validation PR-AUC across each model's grid: tree depth; forest leaf size; LightGBM leaves, plus validation PR-AUC per boosting round; logistic regression C.
+     - Train scores are computed on up to 1M of the training rows the model saw.
+     - A table gives train vs. validation F1, PR-AUC and ROC-AUC for the four tuned models. The report explains any train–validation PR-AUC gap larger than 0.05, using the curves.
+  6. **Test set, once (D-005, D-023).**
+     - After the final model and its threshold are frozen, a single run scores the final model and both baselines on test with `include_test=True`.
+     - It also writes per-group reports by carrier, origin, hour and season. The season report states that test has only spring (May) and summer (Jun–Aug) (D-023 item 5).
+     - It writes the predictions to `data/features/test_predictions.parquet` (new `TEST_PREDICTIONS` schema, validated before writing; one row per test flight, 1,547,777 expected; sorted like `FEATURES`). Columns: the five `FLIGHT_KEY` columns, `arr_del15`, `score` (final model, float64), `pred` (Int8, 1 when `score` ≥ the frozen threshold), and `pred_prev_leg_late` (Int8, the D-023 baseline; always-on-time is 0 for every row and isn't stored). Other features are joined from `features.parquet` on the key. Step 5 uses this file and the saved model, so the test set is never scored again.
+     - The run is logged with the content hash of the predictions file. The other three models are not scored on test.
+     - The report treats the test scores as the honest estimate. Validation scores are optimistic, because validation chose the early-stopping round, the grid settings, the final model and the threshold.
+  7. **Outputs.**
+     - Logs: `logs/train_<YYYYmmdd-HHMM>.log` (every fit, the grids, the curves, the tables) and `logs/test_<YYYYmmdd-HHMM>.log`.
+     - The tuned models are saved to `models/` with joblib (gitignored; regenerable). The final model is saved as one bundle, `models/final_model.joblib`: the fitted model and its preprocessing, the feature list, the training category lists, the settings, the frozen threshold, its validation metrics and the `features.parquet` hash. The test run loads the threshold from this bundle and doesn't recompute it.
+     - Figures go to `reports/figures/` (PNG): the size and complexity learning curves, plus the final model's feature importance (LightGBM gain or tree impurity) for the report.
+     - One new data file: the test predictions (item 6).
+  8. **Reproducibility check across machines.** The train log records the content hash (`content_hash`) of each tuned model's validation scores. The other person reruns `train.py` and compares those hashes. The check never reruns the test set. If a LightGBM hash differs across machines (floating-point differences between CPUs are possible even when deterministic), the log compares scores instead: the largest absolute difference and the metrics to 4 decimals. The result is logged either way.
+  9. **Dependency.** Add `matplotlib==3.9.4` (already in the venv) to `requirements.txt` for the figures.
+  10. **Tests.** The feature list equals the 56 `feature` columns and contains no never-feature, key, meta or target column. Category codes come from training only, and unseen categories don't fail. The logistic regression preprocessing imputes with training medians and adds the flags. The subsample is the fixed nested one. The grid selection and the edge rule are tested on a toy scorer, and so is the final-model tie rule (within 0.002 → simpler). The test set can't be loaded by `train.py`: only the test-run entry point passes `include_test=True`. Same seed, same scores on a tiny dataset, including LightGBM with the item 3 settings. The predictions frame passes `TEST_PREDICTIONS` validation, and `pred` matches `score` ≥ threshold. The saved bundle round-trips, and the test run uses its threshold.
+- **Alternatives:**
+  - (2) Train every model on all rows: logistic regression gains nothing from 1M to 3M, and a 300-tree forest on 9M rows would take hours per setting.
+  - (2) Refit the final model on train plus validation before the test run: more data, but the frozen threshold would then come from data the model was trained on.
+  - (3) Random search or Bayesian tuning: more settings for the same time, but harder to reproduce exactly and easier to overfit validation with.
+  - (3) Time-based cross-validation inside the training period: a sturdier choice, but several times the cost. `plan.md` tunes on validation.
+  - (4) Choose by validation F1: depends on the threshold, which is itself tuned on validation. PR-AUC is reported alongside it either way.
+  - (6) Score all four models on test: more to report, but only one model may be run on test (`plan.md`).
+  - (6) Don't save test predictions: no new data file, but Step 5 would need the test set scored a second time.
+  - (8) Check reproducibility by rerunning the test run: it would score the test set again.
+- **Revision 1 (2026-12-16, after Achintya's review):** saves the test predictions with a new `TEST_PREDICTIONS` schema and the frozen threshold with the final model; makes LightGBM deterministic with a fixed thread count; adds the cross-machine check on validation score hashes; trains the forest on 3M rows from the start; states that test is the honest estimate; states the class weights. Approvals reset.
+- **Approved by:** [x] Achintya (2026-12-16, revision 1) [x] Armaan (2026-12-16, revision 1)
+
 ### D-025: Rule mining settings (`src/mining/rules.py`)
 - **Status:** APPROVED (2026-12-15, revision 1)
 - **Scope:** Achintya's Step 4 decisions from `plan.md`: minimum support and confidence, the parent-rule pruning margin (D-007). Also how FP-Growth is run on 2 million transactions, how rules are ranked (by the five measures in the proposal), how stability is judged (`plan.md` and D-022 item 7), how the highlight rules are picked, and the output file. Adds a `RULES` schema (CLAUDE.md rule 4). (D-024 is left for Armaan's model decision.)
@@ -432,3 +508,23 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Correction (2026-12-15, Achintya, evidence only; no setting changes):** the shares with lift > 1 in the Stability evidence line were divided by all 148 kept rules, counting the 14 that cannot be checked as failures. Out of the 134 checkable rules, lift > 1 holds for 133 (99.3%) on Jan–Apr 2026 and 134 (100%) on Jan–Apr 2024–25, not 89.9% and 90.5%. At 0.2% support: lift > 1 for 283 of 288 (98.3%), not 85.0%. The stable counts are right: 120 of 134 (89.6%) at 0.5% and 246 of 288 (85.4%) at 0.2%, so 0.5% is still the more stable choice. Found by `src/mining/rules.py` (log `rules_20261215-2150`).
 - **Revision 1 (2026-12-14, after Achintya declined the first draft):** quality first, and nothing from the proposal or `plan.md` dropped. Restores a fixed minimum confidence (0.03), ranking by all five measures, and support in the stability check (including against all of 2024–25). Removes the antecedent length limit. Keeps the counted FP-Growth (identical output to `mlxtend`) and adds a full-data `mlxtend` comparison as evidence and as an optional run-log check.
 - **Approved by:** [x] Achintya (2026-12-14, revision 1) [x] Armaan (2026-12-15, revision 1; reproduced on Armaan's data with an independent weighted Apriori: 371,250 distinct transactions, 4,266 itemsets, 2,637 candidates, 1,588 with lift > 1, 148 kept with the same split by consequent and antecedent length, 120 of 134 stable. Notes, not blocking: the 0.03 confidence floor drops 1 rule at these settings, so the report should say lift and the margin do the pruning; please also log the relative confidence change for the weather and 180+ rules, where an absolute 0.05 is loose)
+
+### D-026: Steps 5 and 6 mostly done by Achintya; video by both
+- **Status:** APPROVED (2026-12-16, revision 1)
+- **Scope:** changes the work split (D-008) for Steps 5 and 6, the Step 5 and 6 tasks in `plan.md`, the ownership table in `CLAUDE.md`, and who approves Achintya's own analysis choices from Step 5 on (`CLAUDE.md` rule 2). Steps 0–4 and the code each person already owns are unchanged.
+- **Proposal:**
+  1. **Step 5 (cross-check).**
+     - **Achintya**, on Armaan's final model: `per_group_report` on test by carrier, origin, season, hour, `prev_leg_status` and weather condition; SHAP analysis; 20 correct and 20 incorrect predictions. All from the test predictions, threshold and model saved by Armaan's single test run (D-024 rev 1); the test set is never scored again.
+     - **Armaan**, on Achintya's rules (as in `plan.md`): review of the rules and pruning; 10 transactions behind the top rules, checked against the data; contradictions between related rules.
+  2. **Step 5 exit gate (as in `plan.md`):** each person writes a findings section in `project_log/`, and the other agrees to it. Armaan replies quickly so the gate does not hold Achintya up.
+  3. **Step 6 (report): Achintya drafts the whole report**: the data, weather and pattern-mining sections, and also the flights, prediction and evaluation sections (formerly Armaan's), the introduction, conclusions and limitations (including the three in `plan.md`). **Before it is final, Armaan reads and agrees to** the flights, prediction and evaluation sections, the conclusions and the limitations, so that the numbers and claims match the D-024 logs and the test run. The exit gate (every PDF requirement checked off) is checked by Achintya.
+  4. **Video: both.** Achintya and Armaan write the video script and record it together, as before.
+  5. **Code and ownership.** Step 5 code goes in a new folder `src/analysis/`, owned by Achintya. `src/flights/` and `src/model/` stay Armaan's: if Step 5 or 6 needs a change there, it goes under "Requests" in `progress.md`, as now.
+  6. **Achintya's own analysis choices from Step 5 on: Achintya's approval only**, to save time. This covers how Achintya's analysis is done: e.g. the SHAP library and sample size, figures, and new schemas for Achintya's own outputs. These decisions are still written in `decisions.md` with their evidence and alternatives, but they are APPROVED when Achintya approves; the entry says `Approved by: [x] Achintya (date) — Armaan's approval not needed (D-026)`. **Still need both approvals:** findings or report text about Armaan's models or the flight data; anything that changes Armaan's files or outputs (`src/flights/`, `src/model/`, the predictions and models from Armaan's test run); any change to an existing schema in `src/schemas.py` or to `src/utils/` or `src/build_features.py`; and anything about the video.
+  7. **After approval:** update `plan.md` (Steps 5 and 6), the `CLAUDE.md` ownership table (`src/analysis/` → Achintya; Step 5 per item 1, Step 6 report drafted by Achintya with Armaan's review per item 3, video → both) and `CLAUDE.md` rule 2 (the item 6 exception, pointing to D-026). Each person updates their own timeline section and schedule column.
+- **Alternatives:**
+  - Keep the `plan.md` split (each person writes their own report sections): two people on Step 6.
+  - Revision 0: Achintya does all of Step 5 (including the rules check), closes it without agreement, writes the report without review, and approves every decision about Achintya's Step 5 and 6 work alone. Faster, but neither the rules nor the report would get an independent check before submission (Armaan's review).
+  - Keep both approvals for all Step 5 and 6 decisions: Armaan sees every choice, but each one waits for Armaan.
+- **Revision 1 (2026-12-16, after Armaan's review):** Armaan keeps the rules cross-check in Step 5; Step 5 closes with agreement, as in `plan.md`; Armaan reviews the report sections about Armaan's work and the conclusions and limitations before submission; Achintya's solo approval is limited to Achintya's own analysis choices, and findings or report text about Armaan's models or the flight data need both. Approvals reset.
+- **Approved by:** [x] Achintya (2026-12-16, revision 1) [x] Armaan (2026-12-16, revision 1)
