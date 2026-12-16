@@ -22,9 +22,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 4. D-025 revision 1 proposed (quality first: minimum support 0.5%, minimum confidence 0.03, parent margin +10%, ranking by all five measures, support and confidence stability, `RULES` schema). Full-data `mlxtend` check done (identical); no code until D-025 is approved.
-**Next:** `src/mining/rules.py`, the `RULES` schema and tests per D-025, then `data/mining/rules.parquet`.
-**Waiting on:** Armaan's approval of D-025 revision 1 (Achintya approved 2026-12-14).
+**Now:** Step 4. `src/mining/rules.py`, the `RULES` schema and 55 tests done; `data/mining/rules.parquet` built (148 rules kept, 120 of 134 stable, 14 highlights); 424 tests pass. Moving to review. Reviewing Armaan's D-024.
+**Next:** Armaan reruns `rules.py` and compares the content hash; then Step 5 after the Step 4 close.
+**Waiting on:** Armaan's review of the rules PR and his rerun.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -60,6 +60,7 @@
 - 2026-12-14: started Step 4. `mlxtend` FP-Growth would take hours on 2 million transactions (824 s at 0.5% on a 10% sample); FP-Growth over the 371,250 distinct transactions with counts gives identical itemsets in 7–10 s. Exact rule counts on all training data: 148 kept at 0.5% support and +10% margin, 90% stable on Jan–Apr 2026. Proposed D-025. Also found iCloud had offloaded most of `.venv` and `data/` (slow first imports); set the project folder to Keep Downloaded.
 - 2026-12-14: declined the first D-025 draft (quality first, keep everything the proposal and plan set). Revision 1 restores a minimum confidence (0.03, keeps all 148 rules), ranking by all five measures, and support in the stability check; removes the antecedent length limit; keeps the counted FP-Growth and adds a full-data `mlxtend` comparison.
 - 2026-12-15: full-data check: `mlxtend.fpgrowth` on all 2,054,055 training transactions at 0.5% took 2.29 h and gives the same 4,266 itemsets and counts as the counted FP-Growth (8.5 s). Added to D-025's evidence.
+- 2026-12-15: D-025 rev 1 approved by both (Armaan reproduced it with an independent Apriori) and merged (PR #20). Wrote `src/mining/rules.py`, the `RULES` schema and 55 tests; 424 tests pass. Built `data/mining/rules.parquet`: 2,637 candidates, 148 kept, 120 of 134 stable, 14 highlights, same counts as the D-025 evidence. Found and corrected an evidence error in D-025 (lift > 1 shares were over all 148 rules, not the 134 checkable: 99.3%, not 89.9%; no setting changes). Moved to review.
 
 ---
 
@@ -100,6 +101,6 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
-| 4. Mining | Dec 1 – 7 | 🔄 | ⬜ | |
+| 4. Mining | Dec 1 – 7 | 👀 | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |

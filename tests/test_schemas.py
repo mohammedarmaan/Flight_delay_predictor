@@ -18,7 +18,8 @@ def _valid_frame(schema, n=3):
         elif c.dtype == S.DATE:
             values = [pd.Timestamp("2024-01-01")] * n
         elif c.dtype == "string":
-            values = ["X"] * n
+            # A string primary key on its own (rules.rule) needs distinct values.
+            values = [f"X{i}" for i in range(n)] if schema.primary_key == (c.name,) else ["X"] * n
         elif c.dtype == "boolean":
             values = [False] * n
         elif c.dtype == "object":
