@@ -558,3 +558,51 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (2–5) Fewer figures (only F1, F5, F8): shorter, but no evidence on the settings (F4) or on uncertainty (F7).
   - (4) A different gap threshold in F6 (e.g. 50 or 500 transactions): 100 keeps a monthly lift from resting on a handful of flights, and the log lists every gap so the choice can be checked.
 - **Approved by:** [x] Achintya (2026-12-16) — Armaan's approval not needed (D-026)
+- **Correction (2026-12-16):** item 7 says matplotlib is "already in `requirements.txt`". It is installed (3.9.4) but not yet listed on `main`; Armaan's `s4-train` branch adds `matplotlib==3.9.4`, so it is listed once that branch merges. Nothing else changes.
+
+### D-028: Step 5 model analysis and the model figures for the report (`src/analysis/`)
+- **Status:** APPROVED (2026-12-16)
+- **Scope:** Achintya's own analysis choices for Step 5 (D-026 item 6: Achintya's approval only): how the per-group test report, the SHAP analysis and the 20 + 20 inspected predictions are done, and which model figures go in the report. Implemented only after Step 4 closes (CLAUDE.md rule 3). No change to Armaan's files or outputs, to an existing schema, to `src/utils/` or to `src/build_features.py`, and no new data file: figures go to `reports/figures/`, tables and numbers to the run logs. The **findings** (what the analysis says about Armaan's model) still need both approvals (CLAUDE.md rule 2) and Armaan's agreement (Step 5 done criterion).
+- **Evidence (measured 2026-12-16 on the final model from Achintya's rerun of `s4-train` @ c9c9a37, validation rows only):** LightGBM's built-in TreeSHAP (`Booster.predict(..., pred_contrib=True)`) gives 56 feature contributions plus a bias per row; sigmoid(sum) equals the model's score to within 5e-14 (4,000 rows), and it takes 6.3 ms per row (50,000 rows ≈ 5 min). The `shap` package is not installed and is not needed. The test run saves scores for the final model only (`TEST_PREDICTIONS`: key, `arr_del15`, `score`, `pred`, `pred_prev_leg_late`).
+- **Proposal:**
+  1. **Inputs, checked before use:**
+     - `data/features/test_predictions.parquet` from Armaan's single test run. Achintya gets the file from Armaan (data is gitignored) and the script refuses to run unless its content hash equals the one in Armaan's test log. The test run is **not** repeated on Achintya's machine.
+     - `models/final_model.joblib` and the other three bundles: either Armaan's files, or Achintya's rerun if its four validation score hashes match Armaan's (D-024 item 8). The script checks the final bundle's `val_score_hash` and `features_file_sha256` against Armaan's logs.
+     - `data/features/features.parquet` (byte sha256 checked against the bundle), joined on the flight key only to add group columns and to build the SHAP matrix.
+     - Delay-cause and other post-departure columns are not read: CLAUDE.md allows delay causes only in rule mining.
+  2. **Test scores are never recomputed.** Every test metric comes from the saved `score` / `pred` / `pred_prev_leg_late` at the frozen threshold 0.2731 (from the bundle). The model is run on test rows only to get SHAP contributions (item 4), and the script asserts that sigmoid(sum of contributions) equals the saved score (to 1e-9) for every such row, so the analysis explains the saved predictions and makes no new ones. No threshold, setting or model choice is made from test.
+  3. **Per-group test report** (`src/analysis/model_analysis.py`), using Armaan's `per_group_report` from `src/model/evaluate.py` unchanged (imported, `min_n` = 1,000):
+     - Groups: carrier, origin, `dep_hour_local`, season (May = spring, Jun–Aug = summer, D-023 item 5), `prev_leg_status`, origin weather condition and destination weather condition.
+     - Weather condition at the cutoff (the values the model saw), one label per flight by priority: `missing` (`*_wx_missing`), then `thunder`, `snow`, `rain` (`*_wx_*` flags), `low_vis` (visibility < 4.8 km), `high_wind` (sustained ≥ 10.3 m/s or gust ≥ 15.4 m/s), else `none`; destination also has `not_covered` (`dest_wx_covered` false). The thresholds are D-022's, so the groups line up with the mining items.
+     - Per group: n, delay rate, share predicted delayed, F1, PR-AUC, ROC-AUC, PR-AUC ÷ delay rate (PR-AUC is not comparable across groups with different base rates), and the previous-leg baseline's F1. Bootstrap 95% intervals for F1 and PR-AUC: 1,000 resamples within each group, seed 6220.
+     - Groups under 1,000 flights are dropped and listed in the log (as `per_group_report` does).
+  4. **SHAP** (`src/analysis/shap_analysis.py`), LightGBM's built-in TreeSHAP on the final booster at its best iteration:
+     - A random sample of 50,000 test rows (seed 6220), plus the 40 inspected flights (item 5).
+     - Global importance = mean |contribution| per feature. Stability check: the top 10 from two disjoint halves of the sample (25,000 each) are compared and the overlap logged.
+     - The model's own gain importance (`train_final_importance.png`, Armaan's figure) is logged next to it; where they disagree, the report uses SHAP.
+  5. **20 correct and 20 incorrect predictions**, picked by rule, not by eye, from the test predictions at the frozen threshold, seed 6220:
+     - correct: 10 random true positives and 10 random true negatives;
+     - incorrect: the 5 most confident false positives (highest score among on-time flights), the 5 most confident false negatives (lowest score among delayed flights), 5 random false positives and 5 random false negatives.
+     - For each: key, score, prediction, label, `prev_leg_status`, weather condition and the top 5 SHAP contributions, written to the log as a table for the findings.
+  6. **Model figures** (`reports/figures/model_*.png`, 200 dpi, Okabe–Ito palette, one fixed colour per model, the same style as D-027):
+     - **M1 PR curves:** the final model on validation and on test, the previous-leg baseline as a point, the delay rate (always on time) as a line.
+     - **M2 ROC curves:** the same three.
+     - **M3 F1 vs. threshold** on validation and test, with the frozen 0.2731 marked. The test-optimal threshold is marked for information only, to show how well the threshold carries over; it is not used.
+     - **M4 Calibration:** observed delay rate vs. mean score in 10 equal-count bins on test, with the Brier score.
+     - **M5 Score comparison:** train / validation PR-AUC, ROC-AUC and F1 for all four models (from the bundles' saved metrics), test for the final model and both baselines. Test bars exist only for the final model and baselines: scoring the other models on test would break the single test run (D-024).
+     - **M6 Per-group test results:** dot plots of PR-AUC ÷ delay rate and F1 with 95% intervals, one panel per grouping.
+     - **M7 SHAP summary:** top 15 features by mean |contribution|, with the contribution spread (beeswarm style, drawn with matplotlib).
+     - **M8 SHAP dependence** for the top 4 features.
+     - **M9 Confusion matrices** on test at the frozen threshold: final model and previous-leg baseline side by side.
+     - Armaan's four training figures (`train_size_curves`, `train_complexity_curves`, `train_lgbm_rounds`, `train_final_importance`) are used as they are; they explain the train–validation gaps (forest 0.178, LightGBM 0.085) for Step 4.
+     - Placement: M1, M5, M6, M7 and M9 in the main text; M2, M3, M4 and M8 in the appendix.
+  7. **Logs and determinism:** `logs/model_analysis_<YYYYmmdd-HHMM>.log` and `logs/shap_analysis_<YYYYmmdd-HHMM>.log` hold every number behind the figures and the tables. Seed 6220, sorted inputs, fixed thread count for LightGBM, so either teammate can regenerate everything.
+  8. **Tests:** weather-condition priority on hand-built rows; the join keeps the row count and a unique key; the input hash check refuses a changed file; test metrics equal `metrics()` on the saved scores; the 40-flight selection is deterministic with the right counts per stratum and the most confident errors first; on a tiny LightGBM model, sigmoid(sum of contributions) equals the score and the script refuses when it does not; bootstrap intervals are reproducible with the seed and contain the point estimate; no test-month row is scored outside the SHAP step.
+- **Alternatives:**
+  - (2, 4) SHAP on validation rows instead of test: never touches test with the model, but the inspected errors (item 5) are test flights and could not be explained.
+  - (4) The `shap` package: same TreeSHAP values, its plotting built in, but a new dependency on Python 3.9; LightGBM's built-in values are exact for this model and already installed.
+  - (4) 20,000 SHAP rows (≈ 2 min) instead of 50,000: faster, but a noisier ranking for the lower features.
+  - (3) Multi-label weather groups (a flight in every group whose flag is set): overlapping groups, harder to read; one label by priority keeps the groups disjoint.
+  - (5) 20 + 20 purely random predictions: unbiased but would mostly show easy cases; the most confident errors show where the model is surely wrong.
+  - (1) Read the delay causes to explain the false negatives: useful, but CLAUDE.md allows delay causes only in rule mining; changing that needs both approvals.
+- **Approved by:** [x] Achintya (2026-12-16) — Armaan's approval not needed (D-026)
