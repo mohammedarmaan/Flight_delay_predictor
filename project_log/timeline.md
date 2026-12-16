@@ -67,9 +67,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 4. Wrote D-024 revision 1 after Achintya's review (test predictions schema, threshold saved with the model, deterministic LightGBM, validation-hash cross-check, forest on 3M, class weights); approvals reset. Reviewing D-026 rev 1 and Achintya's rules PR (`s4-rules`).
-**Next:** after D-024 is approved: `src/model/train.py`: logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table. Test set once, on the chosen model, with the D-023 item 5 season note.
-**Waiting on:** approval of D-024 rev 1 by both of us
+**Now:** Step 4. D-024 revision 1 approved by both (PR #21). Approved D-026 revision 1. Reviewed Achintya's rules PR #22: hash, counts and tests match on my data.
+**Next:** after PR #21 merges: `src/model/train.py` per D-024 (`TEST_PREDICTIONS` schema, keeping `RULES` in `ALL_SCHEMAS`): logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table; validation score hashes. Then the single test run with the D-023 item 5 season note, saving predictions and the final model bundle.
+**Waiting on:** nothing
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -91,6 +91,7 @@
 - 2026-12-14: Achintya reviewed PR #18 (baselines match on their data) and merged it. Step 3 closed.
 - 2026-12-15: reproduced D-025 with an independent weighted Apriori (all counts identical) and approved it. Timed logistic regression, tree, forest and LightGBM (best so far: LightGBM on all rows, validation PR-AUC 0.647) and proposed D-024.
 - 2026-12-16: merged `main` (D-025) into `s4-d024-models`, D-024 kept before D-025. Asked for changes to D-026 (keep my rules cross-check, Step 5 closes with agreement, I review the report sections on my work). Wrote D-024 revision 1 with Achintya's requested changes; approvals reset.
+- 2026-12-16: D-024 revision 1 approved by both (wording note added after Achintya's tick). Approved D-026 revision 1. Reviewed Achintya's rules PR (`s4-rules`): `rules.py` hash 3e1352db…4b64753 matches on my data, 424 tests pass, 148 kept / 120 of 134 stable / 14 highlights, D-025 correction (133 of 134) confirmed; the `--check-mlxtend` commit is logs only.
 
 ---
 
