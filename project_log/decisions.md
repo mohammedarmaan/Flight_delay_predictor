@@ -529,3 +529,32 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - Keep both approvals for all Step 5 and 6 decisions: Armaan sees every choice, but each one waits for Armaan.
 - **Revision 1 (2026-12-16, after Armaan's review):** Armaan keeps the rules cross-check in Step 5; Step 5 closes with agreement, as in `plan.md`; Armaan reviews the report sections about Armaan's work and the conclusions and limitations before submission; Achintya's solo approval is limited to Achintya's own analysis choices, and findings or report text about Armaan's models or the flight data need both. Approvals reset.
 - **Approved by:** [x] Achintya (2026-12-16, revision 1) [x] Armaan (2026-12-16, revision 1)
+
+### D-027: Figures for the pattern-mining section (`src/analysis/mining_figures.py`)
+- **Status:** APPROVED (2026-12-16)
+- **Scope:** Achintya's own analysis choice for Step 6 (D-026 item 6: Achintya's approval only): which figures show the rule-mining results, how each is computed, and the script that makes them. Implemented only after Step 4 closes (CLAUDE.md rule 3). No schema change and no new data file: figures go to `reports/figures/`, the numbers behind them to the run log. A small optional-parameter change to Achintya's own `src/mining/rules.py` (item 3), with its defaults and output unchanged.
+- **Evidence:** `data/mining/rules.parquet` (2,637 candidate rules, 148 kept, 14 highlights, content hash `3e1352db…4753`) and its log (`logs/rules_20261215-2150.log`); stability and relative confidence changes as logged (D-025 item 8, Armaan's notes). Each figure below answers a question a reader could ask about the rules.
+- **Proposal:**
+  1. **Inputs:** `rules.parquet` and `transactions.parquet`, training months (2024–25) and Jan–Apr 2026 only. The test months (May–Aug 2026) are not read, as in D-022 item 7 and D-025.
+  2. **"Did pruning do real work?"**
+     - **F1 Pruning funnel:** candidates → minimum confidence 0.03 → lift > 1 → parent margin +10% → kept (2,637 → 2,636 → 1,588 → 148), from the `status` column.
+     - **F2 Support vs. lift** for every candidate (log support axis), coloured by status, with lines at lift = 1 and at minimum support.
+     - **F3 Rule vs. best-parent confidence** for every candidate with lift > 1 (kept and dropped by the parent margin): x = the highest confidence among the rule's more general rules with the same consequent (the base rate for the empty antecedent), y = the rule's confidence, with the lines y = x and y = 1.10 x. Parent confidences come from `rules.parquet` itself (every parent is a candidate, by downward closure) and the base rates (confidence / lift).
+  3. **"Are the settings cherry-picked?"**
+     - **F4 Sensitivity grid:** rules kept, and the share of checkable kept rules that are stable, for minimum support 0.2% / 0.5% / 1% × parent margin +5% / +10% / +20% (9 runs of the D-025 pipeline, about a minute), with the chosen cell (0.5%, +10%) marked. Needs optional `min_support` and `parent_margin` arguments in `src/mining/rules.py` (defaults = D-025, so `rules.parquet` and its hash are unchanged).
+  4. **"Do the rules hold up over time?"**
+     - **F5 Stability scatter:** confidence on Jan–Apr 2024–25 vs. Jan–Apr 2026 for the 134 checkable kept rules, the line y = x and the ±0.05 band, coloured stable / not stable. Labels `Wx=Thunder → Cause=Weather` (not stable) and Armaan's two loose cases, `Wx=Rain → Cause=Weather` (−26% relative) and `Carrier=OO → Severity=180+` (+44%).
+     - **F6 Monthly lift of the 14 highlights,** Jan 2024 – Apr 2026 (28 months): lift in month m = (rule count / antecedent count) / (consequent count / transactions), all within that month. A month with fewer than 100 transactions containing the antecedent is shown as a gap (e.g. summer-only rules in winter). Small multiples, one panel per consequent, with lift = 1 marked.
+     - **F7 Bootstrap 95% intervals on lift** for the 14 highlights: 1,000 resamples of the 2,054,055 training transactions (a multinomial draw over the 371,250 distinct transactions with their counts, seed 6220); percentile interval (2.5%, 97.5%) of each rule's lift; the point estimate from `rules.parquet`.
+  5. **"What drives each delay cause?"**
+     - **F8 Heatmap of the kept rules:** rows = the 7 consequents, columns = antecedent item families (Carrier, Origin, Season, DepHour, Dist, origin weather `Wx=`/`Wind=`, destination weather `DestWx=`/`DestWind=`, PrevLeg); each cell = number of kept rules with an item of that family, annotated with the highest lift among them.
+     - **F9 Highlight table** as a figure: the 14 rules with support, confidence, lift and Jan–Apr 2026 lift.
+  6. **Placement:** F1, F3, F5, F6 and F8 in the report's main text; F2, F4, F7 and F9 in the appendix.
+  7. **Output and style:** `src/analysis/mining_figures.py` (D-026: Achintya's folder) writes `reports/figures/mining_f1_funnel.png` … `mining_f9_highlights.png` (PNG, 200 dpi), and a log `logs/mining_figures_<YYYYmmdd-HHMM>.log` with the numbers behind every figure (counts, intervals, monthly lifts). matplotlib (already in `requirements.txt`), one fixed colour per consequent across all figures, a colour-blind-safe palette (Okabe–Ito). Deterministic: seed 6220, sorted inputs, so either teammate can regenerate the figures.
+  8. **Tests:** funnel counts equal the `status` counts; best-parent confidence on a hand-built example (including the empty antecedent); the monthly-lift formula and the 100-transaction gap rule; the bootstrap is reproducible with the seed and its interval contains the point estimate on a toy example; the sensitivity runs at the D-025 settings reproduce 148 kept and 120 stable; the heatmap counts on a toy rule set; no test-month row is read.
+- **Alternatives:**
+  - (1) Include the test months in F6: four more months, but D-022 and D-025 keep the test months out of mining.
+  - (4) Analytic intervals for F7 (Wilson for confidence, a delta-method interval for log lift) instead of the bootstrap: instant, but they rest on approximations; with counted transactions the bootstrap takes minutes.
+  - (2–5) Fewer figures (only F1, F5, F8): shorter, but no evidence on the settings (F4) or on uncertainty (F7).
+  - (4) A different gap threshold in F6 (e.g. 50 or 500 transactions): 100 keeps a monthly lift from resting on a handful of flights, and the log lists every gap so the choice can be checked.
+- **Approved by:** [x] Achintya (2026-12-16) — Armaan's approval not needed (D-026)
