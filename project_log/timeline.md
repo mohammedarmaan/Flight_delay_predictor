@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-14 by Armaan
+**Last updated:** 2026-12-15 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -22,9 +22,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 3 closed (2026-12-14). Step 4 (`src/mining/rules.py`) not started.
-**Next:** Step 4: propose the mining decisions (minimum support and confidence, parent-rule pruning margin), then `src/mining/rules.py` (FP-Growth on the training transactions, the five measures, pruning per D-007, stability on 2026).
-**Waiting on:** nothing
+**Now:** Step 4. D-025 revision 1 proposed (quality first: minimum support 0.5%, minimum confidence 0.03, parent margin +10%, ranking by all five measures, support and confidence stability, `RULES` schema). Full-data `mlxtend` check done (identical); no code until D-025 is approved.
+**Next:** `src/mining/rules.py`, the `RULES` schema and tests per D-025, then `data/mining/rules.parquet`.
+**Waiting on:** Armaan's approval of D-025 revision 1 (Achintya approved 2026-12-14).
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -57,6 +57,9 @@
 - 2026-12-14: D-022 revision 1 approved by both and merged (PR #15). Wrote `src/mining/transactions.py` and 86 tests; 321 tests pass. Built `data/mining/transactions.parquet`: 2,803,339 transactions (train 2,054,055, validation 321,692, test 427,592), 19,463 ties, 90 `Cause=Unknown` (3 null, 87 zero), item shares logged and matching the D-022 evidence. 46 s, 5.5 GB. Moved to review.
 - 2026-12-14: Armaan's rerun matched the transactions hash; PR #17 merged. Reviewed his PR #18 (split, baselines, evaluation, D-021 log checks): 359 tests pass and the baselines on my data match his (validation prev_leg_late F1 0.2863 / PR-AUC 0.2600 / ROC-AUC 0.5601). Approved and merged it; 359 tests pass on `main` (`af9b1ec`).
 - 2026-12-14: both agreed to close Step 3. Closed it in the timeline (Current step is now Step 4).
+- 2026-12-14: started Step 4. `mlxtend` FP-Growth would take hours on 2 million transactions (824 s at 0.5% on a 10% sample); FP-Growth over the 371,250 distinct transactions with counts gives identical itemsets in 7–10 s. Exact rule counts on all training data: 148 kept at 0.5% support and +10% margin, 90% stable on Jan–Apr 2026. Proposed D-025. Also found iCloud had offloaded most of `.venv` and `data/` (slow first imports); set the project folder to Keep Downloaded.
+- 2026-12-14: declined the first D-025 draft (quality first, keep everything the proposal and plan set). Revision 1 restores a minimum confidence (0.03, keeps all 148 rules), ranking by all five measures, and support in the stability check; removes the antecedent length limit; keeps the counted FP-Growth and adds a full-data `mlxtend` comparison.
+- 2026-12-15: full-data check: `mlxtend.fpgrowth` on all 2,054,055 training transactions at 0.5% took 2.29 h and gives the same 4,266 itemsets and counts as the counted FP-Growth (8.5 s). Added to D-025's evidence.
 
 ---
 
@@ -97,6 +100,6 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
-| 4. Mining | Dec 1 – 7 | ⬜ | ⬜ | |
+| 4. Mining | Dec 1 – 7 | 🔄 | ⬜ | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
