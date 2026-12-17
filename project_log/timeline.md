@@ -3,16 +3,17 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-16 by Armaan
+**Last updated:** 2026-12-16 by Achintya
 **Deadlines:** final report TBD · video TBD
 
 ---
 
-## Current step: Step 4 (Mining)
+## Current step: Step 5 (Cross-check)
 
-**Exit gate:** final model beats both baselines on validation and test · train/validation gap explained (no significant over- or underfitting) · pruned rule set has a "kept vs. dropped, and why" table with 10–15 highlight rules · `pytest` green
-**Open decisions for this step (to be proposed):** final model · hyperparameter search space · minimum support and confidence · parent-rule pruning margin (D-007)
-**Carried over from Step 3:** D-023 item 5: the per-group test report says the test period has only spring and summer (Armaan, when the test set is evaluated).
+**Exit gate:** each person writes a findings section in `project_log/` and the other agrees with it (Achintya: per-group test report, SHAP and 20 + 20 predictions on Armaan's final model, D-026, D-028 rev 1; Armaan: the rules and pruning, 10 transactions behind top rules, contradictions between related rules) · `pytest` green
+**Decided for this step:** D-028 rev 1 (Step 5 model analysis and model figures); D-027 (mining figures) and D-029 (report structure, incl. `sample_records.py`) are also built from here on
+**Inputs (frozen):** `models/final_model.joblib` (LightGBM 255 leaves / min_child_samples 3000, threshold 0.273099, validation score hash 3d3142c3…310f); `data/features/test_predictions.parquet` (1,547,777 rows, hash cc7c67db…8453). The test set is never scored again.
+**Step 4 closed:** 2026-12-16 (PRs #20 D-025, #21 D-024, #22 rules, #25 D-024 wording, #30 train and test run merged to `main`). Exit gate met: final LightGBM beats both baselines on validation (PR-AUC 0.6506 / F1 0.5762 vs. prev_leg_late 0.2600 / 0.2863, always-on-time 0.2249 / 0) and on test (PR-AUC 0.708 / F1 0.616 / ROC-AUC 0.818 vs. prev_leg_late 0.309 / 0.312 / 0.556, always-on-time 0.276 / 0); test metrics recomputed from the saved predictions on Achintya's machine; features sha and all four validation score hashes identical on both machines (D-024 item 8); train–validation PR-AUC gaps (forest 0.178, LightGBM 0.085) explained as variance by the size and complexity curves (validation still rising with more rows, flat across capacity); `rules.parquet` 2,637 candidates with status and `beaten_by` (kept 148, dropped by confidence 1, lift 1,048, parent margin 1,440), 14 highlights, hash 3e1352db…4753 reproduced on both machines and equal to `mlxtend` on all training data; 461 tests pass on `main` (1346e8c). Step 4 decisions: final model and search space (D-024 rev 1), minimum support 0.5%, minimum confidence 0.03, parent margin +10% (D-025 rev 1).
 **Step 3 closed:** 2026-12-14 (PRs #14 D-021, #15 D-022, #16 D-023, #17 transactions, #18 split, baselines and evaluation merged to `main`). Exit gate met: baselines' validation scores logged and reproduced on both machines (prev_leg_late F1 0.2863 / PR-AUC 0.2600 / ROC-AUC 0.5601; always on time PR-AUC 0.2249); `evaluate.py` unit-tested on a hand-checked example; `data/mining/transactions.parquet` 2,803,339 transactions = delayed flights, content hash `31d1b5c6…df99` reproduced on both machines; item distribution logged; 359 tests pass. Step 3 decisions: full-data time checks replace the BTS spot-check (D-021); cause tie-break in BTS order, `Cause=Unknown` for 90 flights, bin edges, weather at the scheduled times, previous leg at the cutoff, mining on the training period only (D-022 rev 1); split, baselines, metrics, threshold, per-group reports and learning curves (D-023).
 **Step 2 closed:** 2026-12-13 (PRs #10 flight features, #11 weather, holidays and `build_features`, #12 log merged to `main`; D-019 and D-020 approved). Exit gate met: `data/features/features.parquet` 11,951,549 x 61, schema-valid, no never-feature columns, content hash `d1b3e0ea…40d1` reproduced on both machines; leakage tests for weather, the assembly, previous leg and congestion; missing share per feature logged; 235 tests pass. Step 2 decisions: feature list (D-019, D-020), destination weather used (D-019), `prev_leg_status` categories unchanged (D-020), no historical delay rates in v1 (D-020).
 **Step 1 closed:** 2026-12-13 (PRs #3 weather and #4 flights merged to `main`; D-015 to D-018 approved). Exit gate met: `flights_all` 18,809,410, `flights_clean` 11,951,549 (12,185,464 top-30 flights minus exclusions, logged), `weather_hourly` 701,550 rows, one per airport-hour (1,047,026 raw weather records in window under D-015, not 1,100,569), 158 tests pass. Both outputs reproduced on both machines (same content hashes).
@@ -22,9 +23,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 4: reviewing Armaan's `s4-train` PR #30 (461 tests pass at 5082123; needs `main` merged in). All four validation score hashes match; Armaan's single test run is done (final LightGBM beats both baselines on test).
-**Next:** after PR #30 merges: the Step 4 close. Then Step 5 per D-028 (per-group report, SHAP, 20 + 20 predictions) and the D-027 mining figures and `sample_records.py` (D-029) in `src/analysis/`.
-**Waiting on:** Armaan's `main` merge into `s4-train`; `test_predictions.parquet` from Armaan (hash cc7c67db…8453).
+**Now:** Step 5: D-028 rev 1 model analysis in `src/analysis/` (per-group test report, SHAP, 20 + 20 predictions), then the D-027 mining figures and `sample_records.py` (D-029).
+**Next:** write my Step 5 findings in `project_log/` for Armaan's agreement; review Armaan's rules cross-check findings.
+**Waiting on:** Armaan's agreement to close Step 4 (this PR).
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -69,6 +70,7 @@
 - 2026-12-16: D-029 revision 2 after Armaan's review: the appendix is unconditional (no staff check). Approvals reset.
 - 2026-12-16: D-029 rev 2 approved by both (Armaan ticked on PR #29; repo made public by Armaan) and merged. Applied item 8: `plan.md` Step 6 and the `CLAUDE.md` roles paragraph.
 - 2026-12-16: Armaan's LightGBM validation score hash matches mine (D-024 item 8: 4 of 4). Reviewed `s4-train` @ 5082123 (PR #30): 461 tests pass; the changes since c9c9a37 (baseline YES/NO line and test, blank line) are fine. PR #30 conflicts with `main` and needs a `main` merge.
+- 2026-12-16: checked `test_predictions.parquet` (hash, schema, keys and labels against `features.parquet`, metrics recomputed from the saved scores: all match Armaan's). D-028 rev 1 (groups compared by ROC-AUC) approved and merged (PR #32). Armaan merged `main` into `s4-train`; 461 tests pass; approved and merged PR #30. 461 tests pass on `main`. Closed Step 4 (Current step is now Step 5).
 
 ---
 
