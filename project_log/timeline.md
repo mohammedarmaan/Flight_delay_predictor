@@ -22,9 +22,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 4: my part is merged (rules PR #22). `s4-train` reviewed and my training rerun is done; waiting for Armaan's validation score hashes to compare (D-024 item 8). D-027 (mining figures) and D-028 (Step 5 model analysis) approved and merged, to be built after Step 4 closes.
-**Next:** compare the four validation score hashes and the features sha with Armaan's; final look at the `s4-train` PR; after Armaan's test run, the Step 4 close. Then Step 5 per D-028 (per-group report, SHAP, 20 + 20 predictions) and the D-027 mining figures in `src/analysis/`.
-**Waiting on:** Armaan's LightGBM validation score hash (features sha and the other three hashes match), the `s4-train` PR, his single test run, and `test_predictions.parquet` with its content hash (D-028 item 1). Armaan's review of D-029 (report structure; both approvals).
+**Now:** Step 4: reviewing Armaan's `s4-train` PR #30 (461 tests pass at 5082123; needs `main` merged in). All four validation score hashes match; Armaan's single test run is done (final LightGBM beats both baselines on test).
+**Next:** after PR #30 merges: the Step 4 close. Then Step 5 per D-028 (per-group report, SHAP, 20 + 20 predictions) and the D-027 mining figures and `sample_records.py` (D-029) in `src/analysis/`.
+**Waiting on:** Armaan's `main` merge into `s4-train`; `test_predictions.parquet` from Armaan (hash cc7c67db…8453).
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -67,6 +67,8 @@
 - 2026-12-16: read the course report template (7 fixed sections, no Limitations section, sample records and a tuning result required; the repo is private). Proposed D-029 (report follows the template, limitations placed by section, appendix, `sample_records.py`, public repo at the final commit, Armaan's review scope in template terms) and approved it; waiting on Armaan. Armaan's features sha and logreg, tree and forest validation score hashes match my rerun; LightGBM pending.
 - 2026-12-16: D-029 revision 1 after Armaan's review (his scope adds the mining Meaningfulness text with his Step 5 findings and the flight features in Input Data; test delay rate 27.6% vs. validation 22.5% noted; appendix only if the course staff allow it). Approvals reset.
 - 2026-12-16: D-029 revision 2 after Armaan's review: the appendix is unconditional (no staff check). Approvals reset.
+- 2026-12-16: D-029 rev 2 approved by both (Armaan ticked on PR #29; repo made public by Armaan) and merged. Applied item 8: `plan.md` Step 6 and the `CLAUDE.md` roles paragraph.
+- 2026-12-16: Armaan's LightGBM validation score hash matches mine (D-024 item 8: 4 of 4). Reviewed `s4-train` @ 5082123 (PR #30): 461 tests pass; the changes since c9c9a37 (baseline YES/NO line and test, blank line) are fine. PR #30 conflicts with `main` and needs a `main` merge.
 
 ---
 
