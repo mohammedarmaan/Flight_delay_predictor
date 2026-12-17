@@ -90,7 +90,7 @@
 ### Questions for Armaan
 None open. `arrived_late` is answered in F-4 and `no_prev_leg` in F-5 (Armaan, 2026-12-16).
 
-**Agreed by Armaan:** [ ] (date)
+**Agreed by Armaan:** [x] (2026-12-17; F-1 to F-7 checked against my data: test metrics, confusion counts, rates by `prev_leg_status`, size and complexity curves; PR #35 and #36 outputs and the D-030 ablation reproduced on my machine, all numbers identical)
 
 ---
 
