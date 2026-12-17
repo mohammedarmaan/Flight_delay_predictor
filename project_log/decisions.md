@@ -561,7 +561,8 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Correction (2026-12-16):** item 7 says matplotlib is "already in `requirements.txt`". It is installed (3.9.4) but not yet listed on `main`; Armaan's `s4-train` branch adds `matplotlib==3.9.4`, so it is listed once that branch merges. Nothing else changes.
 
 ### D-028: Step 5 model analysis and the model figures for the report (`src/analysis/`)
-- **Status:** APPROVED (2026-12-16, revision 1)
+- **Status:** APPROVED (2026-12-16, revision 2)
+- **Revision 2 (2026-12-16, Achintya, after Armaan's review of PR #35):** in M6, the departure-hour panel shows hours in clock order (0–23) instead of by ROC-AUC, so the weakness of early-morning flights reads at a glance. Every other panel, and every per-group table in the log, stays sorted by ROC-AUC (item 6). Also from the same review: the M5 caption says the train bars come from the 1M-row scoring sample of training rows, and the M6 legend moves into the empty eighth panel slot (presentation only).
 - **Revision 1 (2026-12-16, Achintya):** groups are compared by ROC-AUC, and each group's PR-AUC is shown next to its own delay rate; the PR-AUC ÷ delay rate column is dropped (items 3, 6, 8). Evidence below. Approvals reset.
 - **Scope:** Achintya's own analysis choices for Step 5 (D-026 item 6: Achintya's approval only): how the per-group test report, the SHAP analysis and the 20 + 20 inspected predictions are done, and which model figures go in the report. Implemented only after Step 4 closes (CLAUDE.md rule 3). No change to Armaan's files or outputs, to an existing schema, to `src/utils/` or to `src/build_features.py`, and no new data file: figures go to `reports/figures/`, tables and numbers to the run logs. The **findings** (what the analysis says about Armaan's model) still need both approvals (CLAUDE.md rule 2) and Armaan's agreement (Step 5 done criterion).
 - **Evidence (measured 2026-12-16 on the final model from Achintya's rerun of `s4-train` @ c9c9a37, validation rows only):** LightGBM's built-in TreeSHAP (`Booster.predict(..., pred_contrib=True)`) gives 56 feature contributions plus a bias per row; sigmoid(sum) equals the model's score to within 5e-14 (4,000 rows), and it takes 6.3 ms per row (50,000 rows ≈ 5 min). The `shap` package is not installed and is not needed. The test run saves scores for the final model only (`TEST_PREDICTIONS`: key, `arr_del15`, `score`, `pred`, `pred_prev_leg_late`).
@@ -592,7 +593,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - **M3 F1 vs. threshold** on validation and test, with the frozen 0.2731 marked. The test-optimal threshold is marked for information only, to show how well the threshold carries over; it is not used.
      - **M4 Calibration:** observed delay rate vs. mean score in 10 equal-count bins on test, with the Brier score.
      - **M5 Score comparison:** train / validation PR-AUC, ROC-AUC and F1 for all four models (from the bundles' saved metrics), test for the final model and both baselines. Test bars exist only for the final model and baselines: scoring the other models on test would break the single test run (D-024).
-     - **M6 Per-group test results:** one panel per grouping, groups sorted by ROC-AUC: ROC-AUC and F1 as dots with 95% intervals, and PR-AUC as a dot with the group's delay rate marked beside it (a line from the delay rate to the PR-AUC shows the gain over always-on-time).
+     - **M6 Per-group test results:** one panel per grouping, groups sorted by ROC-AUC (revision 2: the hour panel in clock order): ROC-AUC and F1 as dots with 95% intervals, and PR-AUC as a dot with the group's delay rate marked beside it (a line from the delay rate to the PR-AUC shows the gain over always-on-time).
      - **M7 SHAP summary:** top 15 features by mean |contribution|, with the contribution spread (beeswarm style, drawn with matplotlib).
      - **M8 SHAP dependence** for the top 4 features.
      - **M9 Confusion matrices** on test at the frozen threshold: final model and previous-leg baseline side by side.
@@ -614,7 +615,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (1) Read the delay causes to explain the false negatives: useful, but CLAUDE.md allows delay causes only in rule mining; changing that needs both approvals.
   - (3) (PR-AUC − delay rate) ÷ (1 − delay rate) for comparing groups: 0 for a random ranking and 1 for a perfect one, but it rises with the delay rate (+0.52 to +0.96 above), so it favours high-delay groups.
   - (3) PR-AUC ÷ delay rate (the first version of this decision): its ceiling 1 ÷ delay rate makes high-delay groups look worse (−0.77 to −0.91 above).
-- **Approved by:** [x] Achintya (2026-12-16, revision 1) — Armaan's approval not needed (D-026)
+- **Approved by:** [x] Achintya (2026-12-16, revision 2) — Armaan's approval not needed (D-026)
 
 ### D-029: Report structure follows the course template
 - **Status:** APPROVED (2026-12-16, revision 2)
@@ -693,4 +694,5 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (1) Replace the column with missing values instead of dropping it, to reuse `fit_model` unchanged: no mirror needed, but the dead column still takes a slot in LightGBM's 80% feature sampling, which slightly handicaps B and C.
   - (3) Score B and C on test: rejected; it would be a second look at the test set.
   - (1) Retrain all four model types without the features: much longer, and only the final model's reliance matters for the report.
+- **Addition (2026-12-16), Armaan's note 1, agreed by Achintya:** a fourth refit **A′**: all 56 features with seed 6221 instead of 6220. It is compared with A in the same paired bootstrap, to measure the fitting noise from LightGBM's 80% feature and bagging sampling, which the bootstrap does not cover. Validation only, about 12 more minutes; nothing else changes.
 - **Approved by:** [x] Achintya (2026-12-16) [ ] Armaan
