@@ -79,10 +79,10 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 4 closed (PR #30 merged 2026-12-16: final LightGBM, test F1 0.616 / PR-AUC 0.708 / ROC-AUC 0.818, beats both baselines). Starting Step 5.
-**Next:** Step 5 rules cross-check (D-026): review the rules and pruning, check 10 transactions behind top rules against the data, look for contradictions between related rules; write my findings section in `project_log/`.
-**Waiting on:** nothing
-**Achintya is waiting on me for:** nothing
+**Now:** Step 5: rules cross-check done; my section (X-1 to X-5) is in `project_log/findings.md` on `s5-rules-check`, for Achintya's agreement.
+**Next:** agree to Achintya's findings section once the D-030 ablation results are in F-5 and F-7; then Step 6 review (D-029 item 7).
+**Waiting on:** Achintya: agreement to my findings section; D-030 results in F-5/F-7.
+**Achintya is waiting on me for:** my agreement to their findings section (after the D-030 results).
 
 **Log**
 - 2026-12-10: reran the downloads (set YEARS = [2024, 2025, 2026], removed the extra Sep 2026 file). Raw counts match (18,809,412 / 12,185,464 / 1,100,569). `pytest`: 65 passed. Reviewed D-014 against the raw data and logged four review items.
@@ -108,6 +108,8 @@
 - 2026-12-16: tuning run finished (final LightGBM, val PR-AUC 0.651 / F1 0.576); the features file hash and all four validation score hashes match Achintya's rerun. Approved D-029 rev 2.
 - 2026-12-16: single test run: final LightGBM F1 0.616 / PR-AUC 0.708 / ROC-AUC 0.818 on test (prev_leg_late 0.312 / 0.309 / 0.556), beats both baselines; test_predictions.parquet written (hash cc7c67db…8453). Opened the `s4-train` PR.
 - 2026-12-16: merged `main` into `s4-train` (461 pass); PR #30 approved by Achintya and merged. Agreed to close Step 4 (all three done criteria met).
+- 2026-12-16: Step 5 started. Reviewed and reproduced PR #35 (480 pass; every number and all 9 model figures identical) and PR #36 (491 pass after rebuilding transactions and rules, hashes match; all 9 mining figures identical). Answered the `prev_leg_status` and `no_prev_leg` questions; raised the tail-number caveat that led to D-030.
+- 2026-12-16: rules cross-check (D-026): rebuilt transactions and rules (hashes match); all 2,637 candidates recomputed independently (measures, status, `beaten_by`, stability identical); 10 transactions traced to the raw BTS and NOAA files (all items match; 2 are aircraft swaps); 5 highlights recomputed from the raw zips; contradiction scan (14 kept rules reverse in subgroups, SkyWest cause coding, `Wx=Rain → Cause=Weather` weakening). Findings section X-1 to X-5 written.
 
 ---
 
@@ -122,5 +124,5 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
 | 4. Mining | Dec 1 – 7 | ✅ | ✅ | |
-| 5. Cross-check | Dec 8 – 10 | ⬜ | 🔄 | |
+| 5. Cross-check | Dec 8 – 10 | ⬜ | 👀 | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
