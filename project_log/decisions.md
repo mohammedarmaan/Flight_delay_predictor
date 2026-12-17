@@ -663,7 +663,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Applied (2026-12-16):** item 8 done: `plan.md` Step 6 (checklist, limitation placement, review scope, structure) and the `CLAUDE.md` roles paragraph. Item 6 is already met: Armaan made the repo public on 2026-12-16, before the final commit.
 
 ### D-030: Measure how much the final model relies on the tail-linked previous-leg features (validation only)
-- **Status:** PROPOSED (2026-12-16, Achintya)
+- **Status:** APPROVED (2026-12-16)
 - **Scope:** a validation-only ablation of the final LightGBM, to quantify a limitation raised in Step 5. It adds findings about Armaan's model, so it needs **both** approvals (CLAUDE.md rule 2; not covered by the D-026 item 6 exception). The final model, its threshold, the test predictions and every test number stay as they are. The test set is not read.
 - **Evidence:**
   - Step 5 SHAP (`logs/shap_analysis_20261216-1953.log`): `sched_turnaround_min` is the top feature by mean |SHAP| (0.430), `prev_leg_status` 2nd (0.394), `prev_leg_known_delay_min` 4th (0.347).
@@ -695,4 +695,4 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (3) Score B and C on test: rejected; it would be a second look at the test set.
   - (1) Retrain all four model types without the features: much longer, and only the final model's reliance matters for the report.
 - **Addition (2026-12-16), Armaan's note 1, agreed by Achintya:** a fourth refit **A′**: all 56 features with seed 6221 instead of 6220. It is compared with A in the same paired bootstrap, to measure the fitting noise from LightGBM's 80% feature and bagging sampling, which the bootstrap does not cover. Validation only, about 12 more minutes; nothing else changes.
-- **Approved by:** [x] Achintya (2026-12-16) [ ] Armaan
+- **Approved by:** [x] Achintya (2026-12-16) [x] Armaan (2026-12-16; notes: (1) `feature_fraction` and `bagging_fraction` are 0.8, so dropping a column changes the random draws and B − A includes fitting noise the paired bootstrap does not cover. Achintya added a fourth refit at my request, **A′: all 56 features, seed 6221**, through the same paired bootstrap, so A′ − A is logged next to B − A and C − A (about 52 min in all). (2) C bounds how much the model relies on the tail link, not how much it leaks, because it also removes delay information known at the cutoff; the prev-leg-late baseline uses the same tail link. The findings and the report say both. (3) 0.01 is about half the forest–LightGBM validation PR-AUC gap (0.018) and well above the spread across the LightGBM grid settings (0.0014).)
