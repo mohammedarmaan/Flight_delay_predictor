@@ -51,7 +51,21 @@
   - **Caveat (Armaan, 2026-12-16):** the value uses only scheduled times, but the previous-leg link is keyed on BTS `tail_number`, which is the aircraft that actually flew. A negative turnaround is most likely a same-day aircraft swap, and the data can't show whether the swap was decided before or after the cutoff. So part of this feature's signal may come from information after the cutoff. The same link feeds `prev_leg_status` and `prev_leg_known_delay_min`.
   - The report keeps the finding and states this as a limitation: tail assignment comes from BTS after the fact. The D-020 figure that 97.8% of these flights left after their previous leg landed is circular (a flight can't leave before its plane lands) and is not cited.
   - **`no_prev_leg` partly records swaps too (Armaan, 2026-12-16).** Of the 135,002 `no_prev_leg` test flights (30.5% delayed), 69% are aircraft whose previous leg ended 12 h or more earlier, mostly overnight stops: 24.6% delayed, and 13.5% before 09:00. The other 31% are aircraft whose previous leg ended at a different airport, or none was found: mostly swaps or missing legs, 43.8% delayed.
-  - **To be measured under D-030 (proposed):** a validation-only refit without `sched_turnaround_min`, and without all three tail-linked features, to put a size on this caveat. The result will be added here.
+  - **Measured under D-030 (approved by both; `logs/ablation_20261216-2215.log`, figure M10, PR #39).** Four validation-only refits of the final LightGBM, same settings, all training rows; the test set is not read, and no refit replaces the final model:
+
+    | Validation (1,430,251 flights) | PR-AUC | Change vs. A (95% CI) | ROC-AUC | F1 |
+    |---|---|---|---|---|
+    | A, all 56 features (control; reproduces the bundle's hash 3d3142c3…310f) | 0.6506 | — | 0.8083 | 0.5762 |
+    | A′, all features, another seed (fitting noise) | 0.6506 | −0.0000 [−0.0002, +0.0002] | 0.8082 | 0.5758 |
+    | B, without `sched_turnaround_min` | 0.5937 | −0.0569 [−0.0578, −0.0561] | 0.7844 | 0.5419 |
+    | C, without all 3 tail-linked features | 0.4245 | −0.2261 [−0.2277, −0.2245] | 0.6964 | 0.4451 |
+    | Baselines: prev-leg-late / always on time | 0.2600 / 0.2249 | | 0.5601 / 0.5 | 0.2863 / 0 |
+
+    - **Fitting noise is negligible** (A′ − A within ±0.0002), so B − A is a real effect of the feature.
+    - **Verdict under the rule fixed in advance (D-030 item 3):** B loses 0.057 validation PR-AUC, more than the 0.01 margin. So the report states that **the model's lead partly rests on a feature that may carry post-cutoff information** and gives B's numbers next to the final model's. The margin 0.01 is about half the forest–LightGBM gap (0.018) and well above the spread across the LightGBM grid settings (0.0014) (Armaan's note 3).
+    - **Where the loss falls:** in flights whose previous leg is in the air and late, or hasn't departed (ROC-AUC −0.063 and −0.050 in B, −0.17 in C). It is small for a previous leg that already arrived, or none (−0.011 to +0.000 in B), and small for 5–7 am flights (−0.005 to −0.012).
+    - **How to read C (Armaan's note 2):** C bounds how much the model *relies* on the tail link, not how much it *leaks*, because removing the three features also removes delay information that genuinely is known at the cutoff. Even so, C beats both baselines on every measure. The prev-leg-late baseline uses the same tail link, so it shares the caveat.
+    - **Fair reading:** honest performance lies between C and A. The share of swaps decided after the cutoff is unknown, and BTS has no planned aircraft assignments to settle it. Armaan's trace (X-3) found two aircraft swaps among ten traced flights.
 - **Other signals:**
   - a previous leg that hasn't departed (+0.9 to +2.4) and its known delay;
   - early departure hours (−0.55 to −1.1 at 5–8 am);
@@ -70,7 +84,8 @@
 ### F-7. Notes for the report and limitations
 - Weather is the observed value at the cutoff, not a forecast. It explains the thunderstorm over-flagging and part of the false negatives. Forecast weather is a natural next step.
 - Early-morning flights are the clearest weak spot. A feature for the aircraft's previous-evening history might help, as a next step.
-- The previous-leg features link legs by the tail number BTS records after the flight. Aircraft swaps after the cutoff can't be ruled out, so part of their signal (above all a negative scheduled turnaround) may not be available at the real cutoff. Using the airline's planned tail assignment would be the fix, but that data isn't in BTS.
+- The previous-leg features link legs by the tail number BTS records after the flight. Aircraft swaps after the cutoff can't be ruled out, so part of their signal (above all a negative scheduled turnaround) may not be available at the real cutoff. Using the airline's planned tail assignment would be the fix, but that data isn't in BTS. **Size (D-030):** removing `sched_turnaround_min` costs 0.057 validation PR-AUC (0.651 → 0.594) and 0.024 ROC-AUC; removing all three tail-linked features costs 0.226 PR-AUC (→ 0.425), still above both baselines. The report gives these next to the final model's numbers.
+- `Wx=Rain → Cause=Weather` is **weakening**, not only seasonal (Armaan's X-4): its monthly lift is lower than in the same months a year earlier, e.g. December 1.79 → 1.03 and September–November 2.2–3.2 → 1.5–1.7 (F6, checked on my side).
 
 ### Questions for Armaan
 None open. `arrived_late` is answered in F-4 and `no_prev_leg` in F-5 (Armaan, 2026-12-16).
