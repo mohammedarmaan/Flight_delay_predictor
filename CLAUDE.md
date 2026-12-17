@@ -27,7 +27,7 @@ At the start of every session, if the user hasn't said who they are, ask: "Am I 
 | Shared contract and utilities | Both (changes need a decision) | `src/schemas.py`, `src/utils/` |
 | Feature assembly | Both | `src/build_features.py` |
 
-Steps 5 and 6 (D-026 rev 1): Achintya does the Step 5 model analysis, Armaan does the Step 5 rules cross-check, and each agrees to the other's findings. Achintya drafts the whole report; Armaan reviews the flights, prediction and evaluation sections, the conclusions and the limitations before it is final. Both write and record the video.
+Steps 5 and 6 (D-026 rev 1): Achintya does the Step 5 model analysis, Armaan does the Step 5 rules cross-check, and each agrees to the other's findings. Achintya drafts the whole report, which follows the course template's sections (D-029); before it is final, Armaan reviews the prediction parts of Project Overview, Input Data, Problem, Evidence of Success and Evidence of Meaningfulness, the mining Meaningfulness text with his Step 5 findings, Conclusions and the limitations (D-029 item 7; full list in `plan.md` Step 6). Both write and record the video.
 
 Only edit files in the current user's track. If a change is needed in the other person's files, don't make it. Add it under "Requests" in `project_log/progress.md` and tell the user.
 
