@@ -47,7 +47,7 @@
 ### F-5. What drives the predictions (SHAP, M7, M8)
 - **Top 10 features by mean |SHAP|** on 50,000 test flights: `sched_turnaround_min`, `prev_leg_status`, `dep_hour_local`, `prev_leg_known_delay_min`, `crs_elapsed_min`, `distance_mi`, `dest`, `month`, `origin`, `carrier`. The top 10 is identical in both 25,000-flight halves.
 - **Compared with gain importance,** SHAP ranks `crs_elapsed_min` and `distance_mi` much higher (5th–6th against 21st–22nd). Gain puts `origin_dew_point_c` and `days_to_holiday` in its top 10 instead. The report uses SHAP (D-028 item 4).
-- **Negative scheduled turnaround is the strongest single signal.** It means the previous leg is scheduled to land after this flight is scheduled to leave. In training, 1.5% of flights have one, and 94.0% of those are delayed, against 21.3% of the rest (checked by Armaan too). In the inspected flights it adds +5.1 to +6.1 to the log-odds.
+- **Negative scheduled turnaround is the strongest single signal.** It means the previous leg is scheduled to land after this flight is scheduled to leave. In training, 1.5% of flights have one, and 94.0% of those are delayed, against 21.3% of the other flights with a previous leg (21.8% including `no_prev_leg`; checked by Armaan too). In the inspected flights it adds +5.1 to +6.1 to the log-odds.
   - **Caveat (Armaan, 2026-12-16):** the value uses only scheduled times, but the previous-leg link is keyed on BTS `tail_number`, which is the aircraft that actually flew. A negative turnaround is most likely a same-day aircraft swap, and the data can't show whether the swap was decided before or after the cutoff. So part of this feature's signal may come from information after the cutoff. The same link feeds `prev_leg_status` and `prev_leg_known_delay_min`.
   - The report keeps the finding and states this as a limitation: tail assignment comes from BTS after the fact. The D-020 figure that 97.8% of these flights left after their previous leg landed is circular (a flight can't leave before its plane lands) and is not cited.
   - **`no_prev_leg` partly records swaps too (Armaan, 2026-12-16).** Of the 135,002 `no_prev_leg` test flights (30.5% delayed), 69% are aircraft whose previous leg ended 12 h or more earlier, mostly overnight stops: 24.6% delayed, and 13.5% before 09:00. The other 31% are aircraft whose previous leg ended at a different airport, or none was found: mostly swaps or missing legs, 43.8% delayed.
@@ -60,7 +60,7 @@
 
 ### F-6. The 40 inspected flights (picked by rule, D-028 item 5)
 - **Most confident false positives** (score 0.996):
-  - two AA flights from PHL with negative turnarounds (−22 and −30 min) that still left on time;
+  - two AA flights from PHL with negative turnarounds (−22 and −30 min) that still arrived on time;
   - three flights whose previous leg was late or hadn't departed, with 71–78 min of known delay at the cutoff.
 
   In each case the signal was correct at the cutoff and the delay was absorbed afterwards. Nothing available at the cutoff could have shown that.

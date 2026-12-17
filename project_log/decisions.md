@@ -666,7 +666,7 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Scope:** a validation-only ablation of the final LightGBM, to quantify a limitation raised in Step 5. It adds findings about Armaan's model, so it needs **both** approvals (CLAUDE.md rule 2; not covered by the D-026 item 6 exception). The final model, its threshold, the test predictions and every test number stay as they are. The test set is not read.
 - **Evidence:**
   - Step 5 SHAP (`logs/shap_analysis_20261216-1953.log`): `sched_turnaround_min` is the top feature by mean |SHAP| (0.430), `prev_leg_status` 2nd (0.394), `prev_leg_known_delay_min` 4th (0.347).
-  - Negative scheduled turnaround: 1.5% of training flights, 94.0% of them delayed, against 21.3% of the rest (Achintya, checked by Armaan).
+  - Negative scheduled turnaround: 1.5% of training flights, 94.0% of them delayed, against 21.3% of the other flights with a previous leg (21.8% including `no_prev_leg`; wording corrected 2026-12-16 at Armaan's request, the numbers are unchanged) (Achintya, checked by Armaan).
   - Armaan's caveat (2026-12-16): the previous-leg link (D-012) is keyed on BTS `tail_number`, the aircraft that actually flew. A negative turnaround is most likely a same-day aircraft swap, and the data can't show whether the swap was decided before or after the cutoff. So part of the signal of all three previous-leg features may come from after the cutoff (CLAUDE.md rule 5). The D-020 figure (97.8%) is circular and is not used as evidence.
   - Armaan's `fit_model` hard-codes the full feature list (`P.FEATURE_COLUMNS`, `P.STRING_IDX`), so a refit with fewer features needs a mirror of its LightGBM branch.
 - **Proposal:**
