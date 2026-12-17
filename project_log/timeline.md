@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-16 by Achintya
+**Last updated:** 2026-12-16 by Armaan
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -76,9 +76,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 4 done on `s4-train`, in review: final LightGBM frozen (validation PR-AUC 0.651, threshold 0.273099); single test run done: F1 0.616, PR-AUC 0.708, ROC-AUC 0.818, beats both baselines. `test_predictions.parquet` hash cc7c67db…8453.
-**Next:** after the `s4-train` PR merges: Step 5 rules cross-check (rules and pruning, 10 transactions behind top rules, contradictions), D-026.
-**Waiting on:** Achintya's review of the `s4-train` PR
+**Now:** Step 4 closed (PR #30 merged 2026-12-16: final LightGBM, test F1 0.616 / PR-AUC 0.708 / ROC-AUC 0.818, beats both baselines). Starting Step 5.
+**Next:** Step 5 rules cross-check (D-026): review the rules and pruning, check 10 transactions behind top rules against the data, look for contradictions between related rules; write my findings section in `project_log/`.
+**Waiting on:** nothing
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -104,6 +104,7 @@
 - 2026-12-16: wrote `train.py`, `test_run.py` and the `TEST_PREDICTIONS` schema per D-024 with 27 tests (461 pass). Found and fixed a non-repeatable forest predict (threaded sums); two smoke runs give identical validation score hashes. Started the full tuning run (01:36).
 - 2026-12-16: tuning run finished (final LightGBM, val PR-AUC 0.651 / F1 0.576); the features file hash and all four validation score hashes match Achintya's rerun. Approved D-029 rev 2.
 - 2026-12-16: single test run: final LightGBM F1 0.616 / PR-AUC 0.708 / ROC-AUC 0.818 on test (prev_leg_late 0.312 / 0.309 / 0.556), beats both baselines; test_predictions.parquet written (hash cc7c67db…8453). Opened the `s4-train` PR.
+- 2026-12-16: merged `main` into `s4-train` (461 pass); PR #30 approved by Achintya and merged. Agreed to close Step 4 (all three done criteria met).
 
 ---
 
@@ -117,6 +118,6 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
-| 4. Mining | Dec 1 – 7 | ✅ | 👀 | |
-| 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
+| 4. Mining | Dec 1 – 7 | ✅ | ✅ | |
+| 5. Cross-check | Dec 8 – 10 | ⬜ | 🔄 | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
