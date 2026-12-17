@@ -561,7 +561,8 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
 - **Correction (2026-12-16):** item 7 says matplotlib is "already in `requirements.txt`". It is installed (3.9.4) but not yet listed on `main`; Armaan's `s4-train` branch adds `matplotlib==3.9.4`, so it is listed once that branch merges. Nothing else changes.
 
 ### D-028: Step 5 model analysis and the model figures for the report (`src/analysis/`)
-- **Status:** APPROVED (2026-12-16)
+- **Status:** APPROVED (2026-12-16, revision 1)
+- **Revision 1 (2026-12-16, Achintya):** groups are compared by ROC-AUC, and each group's PR-AUC is shown next to its own delay rate; the PR-AUC ÷ delay rate column is dropped (items 3, 6, 8). Evidence below. Approvals reset.
 - **Scope:** Achintya's own analysis choices for Step 5 (D-026 item 6: Achintya's approval only): how the per-group test report, the SHAP analysis and the 20 + 20 inspected predictions are done, and which model figures go in the report. Implemented only after Step 4 closes (CLAUDE.md rule 3). No change to Armaan's files or outputs, to an existing schema, to `src/utils/` or to `src/build_features.py`, and no new data file: figures go to `reports/figures/`, tables and numbers to the run logs. The **findings** (what the analysis says about Armaan's model) still need both approvals (CLAUDE.md rule 2) and Armaan's agreement (Step 5 done criterion).
 - **Evidence (measured 2026-12-16 on the final model from Achintya's rerun of `s4-train` @ c9c9a37, validation rows only):** LightGBM's built-in TreeSHAP (`Booster.predict(..., pred_contrib=True)`) gives 56 feature contributions plus a bias per row; sigmoid(sum) equals the model's score to within 5e-14 (4,000 rows), and it takes 6.3 ms per row (50,000 rows ≈ 5 min). The `shap` package is not installed and is not needed. The test run saves scores for the final model only (`TEST_PREDICTIONS`: key, `arr_del15`, `score`, `pred`, `pred_prev_leg_late`).
 - **Proposal:**
@@ -574,7 +575,8 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   3. **Per-group test report** (`src/analysis/model_analysis.py`), using Armaan's `per_group_report` from `src/model/evaluate.py` unchanged (imported, `min_n` = 1,000):
      - Groups: carrier, origin, `dep_hour_local`, season (May = spring, Jun–Aug = summer, D-023 item 5), `prev_leg_status`, origin weather condition and destination weather condition.
      - Weather condition at the cutoff (the values the model saw), one label per flight by priority: `missing` (`*_wx_missing`), then `thunder`, `snow`, `rain` (`*_wx_*` flags), `low_vis` (visibility < 4.8 km), `high_wind` (sustained ≥ 10.3 m/s or gust ≥ 15.4 m/s), else `none`; destination also has `not_covered` (`dest_wx_covered` false). The thresholds are D-022's, so the groups line up with the mining items.
-     - Per group: n, delay rate, share predicted delayed, F1, PR-AUC, ROC-AUC, PR-AUC ÷ delay rate (PR-AUC is not comparable across groups with different base rates), and the previous-leg baseline's F1. Bootstrap 95% intervals for F1 and PR-AUC: 1,000 resamples within each group, seed 6220.
+     - Per group: n, delay rate, share predicted delayed, F1, PR-AUC, ROC-AUC, and the previous-leg baseline's F1. Bootstrap 95% intervals for F1, PR-AUC and ROC-AUC: 1,000 resamples within each group, seed 6220.
+     - **Comparing groups (revision 1):** groups are ranked and compared by ROC-AUC, which does not depend on the group's delay rate. PR-AUC is always shown next to the group's own delay rate (the PR-AUC of always-on-time), never as one combined number: neither PR-AUC ÷ delay rate nor (PR-AUC − delay rate) ÷ (1 − delay rate) removes the dependence (evidence in revision 1). The same rule applies to validation vs. test in the report (test delay rate 27.6% vs. 22.5%, D-029 item 3).
      - Groups under 1,000 flights are dropped and listed in the log (as `per_group_report` does).
   4. **SHAP** (`src/analysis/shap_analysis.py`), LightGBM's built-in TreeSHAP on the final booster at its best iteration:
      - A random sample of 50,000 test rows (seed 6220), plus the 40 inspected flights (item 5).
@@ -590,14 +592,19 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
      - **M3 F1 vs. threshold** on validation and test, with the frozen 0.2731 marked. The test-optimal threshold is marked for information only, to show how well the threshold carries over; it is not used.
      - **M4 Calibration:** observed delay rate vs. mean score in 10 equal-count bins on test, with the Brier score.
      - **M5 Score comparison:** train / validation PR-AUC, ROC-AUC and F1 for all four models (from the bundles' saved metrics), test for the final model and both baselines. Test bars exist only for the final model and baselines: scoring the other models on test would break the single test run (D-024).
-     - **M6 Per-group test results:** dot plots of PR-AUC ÷ delay rate and F1 with 95% intervals, one panel per grouping.
+     - **M6 Per-group test results:** one panel per grouping, groups sorted by ROC-AUC: ROC-AUC and F1 as dots with 95% intervals, and PR-AUC as a dot with the group's delay rate marked beside it (a line from the delay rate to the PR-AUC shows the gain over always-on-time).
      - **M7 SHAP summary:** top 15 features by mean |contribution|, with the contribution spread (beeswarm style, drawn with matplotlib).
      - **M8 SHAP dependence** for the top 4 features.
      - **M9 Confusion matrices** on test at the frozen threshold: final model and previous-leg baseline side by side.
      - Armaan's four training figures (`train_size_curves`, `train_complexity_curves`, `train_lgbm_rounds`, `train_final_importance`) are used as they are; they explain the train–validation gaps (forest 0.178, LightGBM 0.085) for Step 4.
      - Placement: M1, M5, M6, M7 and M9 in the main text; M2, M3, M4 and M8 in the appendix.
   7. **Logs and determinism:** `logs/model_analysis_<YYYYmmdd-HHMM>.log` and `logs/shap_analysis_<YYYYmmdd-HHMM>.log` hold every number behind the figures and the tables. Seed 6220, sorted inputs, fixed thread count for LightGBM, so either teammate can regenerate everything.
-  8. **Tests:** weather-condition priority on hand-built rows; the join keeps the row count and a unique key; the input hash check refuses a changed file; test metrics equal `metrics()` on the saved scores; the 40-flight selection is deterministic with the right counts per stratum and the most confident errors first; on a tiny LightGBM model, sigmoid(sum of contributions) equals the score and the script refuses when it does not; bootstrap intervals are reproducible with the seed and contain the point estimate; no test-month row is scored outside the SHAP step.
+  8. **Tests:** no PR-AUC ÷ delay rate column in the per-group table; groups sorted by ROC-AUC; weather-condition priority on hand-built rows; the join keeps the row count and a unique key; the input hash check refuses a changed file; test metrics equal `metrics()` on the saved scores; the 40-flight selection is deterministic with the right counts per stratum and the most confident errors first; on a tiny LightGBM model, sigmoid(sum of contributions) equals the score and the script refuses when it does not; bootstrap intervals are reproducible with the seed and contain the point estimate; no test-month row is scored outside the SHAP step.
+- **Evidence for revision 1 (2026-12-16, validation rows only, final model from Achintya's rerun, whose hashes match Armaan's):** Spearman correlation between each group measure and the group's delay rate, `per_group_report` with `min_n` 1,000:
+  - hour (20 groups, delay rate 9.3–29.8%): PR-AUC ÷ delay rate −0.77, (PR-AUC − rate) ÷ (1 − rate) +0.96, ROC-AUC +0.84;
+  - origin (30 groups, 14.7–33.5%): −0.91, +0.52, +0.16;
+  - carrier (13 groups, 18.5–36.4%): −0.83, +0.69, +0.27.
+  - The ratio's ceiling (1 ÷ delay rate) falls as the delay rate rises, so it penalises high-delay groups; the normalised form leans the other way. ROC-AUC barely moves with the delay rate for origins and carriers; for hours all three rise together, and the ROC-AUC rise suggests part of it is real (later flights have more previous-leg information). On the whole split, validation → test: ratio 2.89 → 2.56, normalised 0.549 → 0.597, ROC-AUC 0.808 → 0.818.
 - **Alternatives:**
   - (2, 4) SHAP on validation rows instead of test: never touches test with the model, but the inspected errors (item 5) are test flights and could not be explained.
   - (4) The `shap` package: same TreeSHAP values, its plotting built in, but a new dependency on Python 3.9; LightGBM's built-in values are exact for this model and already installed.
@@ -605,7 +612,9 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (3) Multi-label weather groups (a flight in every group whose flag is set): overlapping groups, harder to read; one label by priority keeps the groups disjoint.
   - (5) 20 + 20 purely random predictions: unbiased but would mostly show easy cases; the most confident errors show where the model is surely wrong.
   - (1) Read the delay causes to explain the false negatives: useful, but CLAUDE.md allows delay causes only in rule mining; changing that needs both approvals.
-- **Approved by:** [x] Achintya (2026-12-16) — Armaan's approval not needed (D-026)
+  - (3) (PR-AUC − delay rate) ÷ (1 − delay rate) for comparing groups: 0 for a random ranking and 1 for a perfect one, but it rises with the delay rate (+0.52 to +0.96 above), so it favours high-delay groups.
+  - (3) PR-AUC ÷ delay rate (the first version of this decision): its ceiling 1 ÷ delay rate makes high-delay groups look worse (−0.77 to −0.91 above).
+- **Approved by:** [x] Achintya (2026-12-16, revision 1) — Armaan's approval not needed (D-026)
 
 ### D-029: Report structure follows the course template
 - **Status:** APPROVED (2026-12-16, revision 2)
