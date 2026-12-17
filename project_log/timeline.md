@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-16 by Achintya
+**Last updated:** 2026-12-16 by Armaan
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -74,9 +74,9 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 4. D-024 revision 1 approved by both (PR #21). Approved D-026 revision 1. Reviewed Achintya's rules PR #22: hash, counts and tests match on my data.
-**Next:** after PR #21 merges: `src/model/train.py` per D-024 (`TEST_PREDICTIONS` schema, keeping `RULES` in `ALL_SCHEMAS`): logistic regression, decision tree, random forest, LightGBM, tuned on validation; learning curves; train vs. validation table; validation score hashes. Then the single test run with the D-023 item 5 season note, saving predictions and the final model bundle.
-**Waiting on:** nothing
+**Now:** Step 4 done on `s4-train`, in review: final LightGBM frozen (validation PR-AUC 0.651, threshold 0.273099); single test run done: F1 0.616, PR-AUC 0.708, ROC-AUC 0.818, beats both baselines. `test_predictions.parquet` hash cc7c67db…8453.
+**Next:** after the `s4-train` PR merges: Step 5 rules cross-check (rules and pruning, 10 transactions behind top rules, contradictions), D-026.
+**Waiting on:** Achintya's review of the `s4-train` PR
 **Achintya is waiting on me for:** nothing
 
 **Log**
@@ -99,6 +99,9 @@
 - 2026-12-15: reproduced D-025 with an independent weighted Apriori (all counts identical) and approved it. Timed logistic regression, tree, forest and LightGBM (best so far: LightGBM on all rows, validation PR-AUC 0.647) and proposed D-024.
 - 2026-12-16: merged `main` (D-025) into `s4-d024-models`, D-024 kept before D-025. Asked for changes to D-026 (keep my rules cross-check, Step 5 closes with agreement, I review the report sections on my work). Wrote D-024 revision 1 with Achintya's requested changes; approvals reset.
 - 2026-12-16: D-024 revision 1 approved by both (wording note added after Achintya's tick). Approved D-026 revision 1. Reviewed Achintya's rules PR (`s4-rules`): `rules.py` hash 3e1352db…4b64753 matches on my data, 424 tests pass, 148 kept / 120 of 134 stable / 14 highlights, D-025 correction (133 of 134) confirmed; the `--check-mlxtend` commit is logs only.
+- 2026-12-16: wrote `train.py`, `test_run.py` and the `TEST_PREDICTIONS` schema per D-024 with 27 tests (461 pass). Found and fixed a non-repeatable forest predict (threaded sums); two smoke runs give identical validation score hashes. Started the full tuning run (01:36).
+- 2026-12-16: tuning run finished (final LightGBM, val PR-AUC 0.651 / F1 0.576); the features file hash and all four validation score hashes match Achintya's rerun. Approved D-029 rev 2.
+- 2026-12-16: single test run: final LightGBM F1 0.616 / PR-AUC 0.708 / ROC-AUC 0.818 on test (prev_leg_late 0.312 / 0.309 / 0.556), beats both baselines; test_predictions.parquet written (hash cc7c67db…8453). Opened the `s4-train` PR.
 
 ---
 
@@ -112,6 +115,6 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
-| 4. Mining | Dec 1 – 7 | ✅ | 🔄 | |
+| 4. Mining | Dec 1 – 7 | ✅ | 👀 | |
 | 5. Cross-check | Dec 8 – 10 | ⬜ | ⬜ | |
 | 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
