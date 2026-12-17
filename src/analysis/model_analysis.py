@@ -51,6 +51,7 @@ GROUP_LABELS = {"carrier": "Carrier", "origin": "Origin airport", "dep_hour_loca
                 "season": "Season", "prev_leg_status": "Previous leg at the cutoff",
                 "origin_wx": "Origin weather at the cutoff", "dest_wx": "Destination weather at the cutoff"}
 SEASON_NOTE = "Test covers May-Aug 2026 only: spring (May) and summer (Jun-Aug), no winter or fall (D-023 item 5)."
+CLOCK_ORDER = ("dep_hour_local",)                                  # M6 panels shown in clock order (D-028 rev 2)
 INSPECT_STRATA = (("TP random", 10), ("TN random", 10), ("FP most confident", 5), ("FN most confident", 5),
                   ("FP random", 5), ("FN random", 5))
 WEATHER_INPUTS = [f"{p}_{c}" for p in ("origin", "dest") for c in
@@ -68,6 +69,7 @@ class SortedScores:
         y = np.asarray(y, dtype="int64")
         s = np.asarray(score, dtype="float64")
         order = np.argsort(-s, kind="mergesort")
+        self.order = order                                  # row i of the sorted arrays = input row order[i]
         self.y = y[order].astype("float64")
         self.s = s[order]
         self.n = len(s)
@@ -368,7 +370,8 @@ def fig_scores(scores: pd.DataFrame, delay_rates: Dict[str, float], out_dir: str
     handles = [Patch(facecolor=(0.45, 0.45, 0.45, style[s]["alpha"]), edgecolor="black", hatch=style[s]["hatch"], label=s)
                for s in splits]
     axes[2].legend(handles=handles, title="split (shade)", fontsize=7, loc="upper right")
-    fig.suptitle("Scores by model and split (test only for the final model and baselines: single test run, D-024)")
+    fig.suptitle("Scores by model and split. Train: scored on a random 1M-row sample of the training rows (D-024); "
+                 "test: only the final model and the baselines (single test run)", fontsize=9)
     return C.save(fig, out_dir, "model_m5_scores.png", log)
 
 
@@ -378,10 +381,13 @@ def fig_groups(reports: Dict[str, pd.DataFrame], out_dir: str) -> str:
     heights = {g: max(len(reports[g]), 2) for g in order}
     fig = plt.figure(figsize=(19, 17))
     gs = fig.add_gridspec(2, 4, height_ratios=[max(heights[g] for g in order[:3]), max(heights[g] for g in order[3:])],
-                          wspace=0.75, hspace=0.12, top=0.94, bottom=0.04, left=0.07, right=0.98)
+                          wspace=0.75, hspace=0.12, top=0.95, bottom=0.04, left=0.07, right=0.98)
     slots = [gs[0, 0], gs[0, 1], gs[0, 2], gs[1, 0], gs[1, 1], gs[1, 2], gs[1, 3]]
     for g, slot in zip(order, slots):
-        r = reports[g].iloc[::-1].reset_index(drop=True)            # highest ROC-AUC at the top
+        r = reports[g]
+        if g in CLOCK_ORDER:                                         # D-028 rev 2: hours in clock order
+            r = r.assign(_k=r["group"].astype(int)).sort_values("_k").drop(columns="_k")
+        r = r.iloc[::-1].reset_index(drop=True)                      # first row at the top
         ax = fig.add_subplot(slot)
         yy = np.arange(len(r))
         ax.errorbar(r["roc_auc"], yy + 0.2, xerr=[r["roc_auc"] - r["roc_lo"], r["roc_hi"] - r["roc_auc"]], fmt="o",
@@ -395,9 +401,11 @@ def fig_groups(reports: Dict[str, pd.DataFrame], out_dir: str) -> str:
         ax.set_yticks(yy); ax.set_yticklabels([f"{a} (n={n:,})" for a, n in zip(r["group"], r["n"])], fontsize=6.5)
         ax.set_xlim(0, 1); ax.set_title(GROUP_LABELS[g], fontsize=9)
         handles, labels = ax.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=4, fontsize=8, bbox_to_anchor=(0.5, 0.975), frameon=False)
-    fig.suptitle("Final model on test by group: sorted by ROC-AUC (95% bootstrap intervals; groups under 1,000 flights dropped)",
-                 y=0.995)
+    lax = fig.add_subplot(gs[0, 3])                                  # the empty slot holds the legend (D-028 rev 2)
+    lax.axis("off")
+    lax.legend(handles, labels, loc="center", fontsize=9, frameon=False,
+               title="95% bootstrap intervals;\ngroups under 1,000 flights dropped")
+    fig.suptitle("Final model on test by group: sorted by ROC-AUC (hours in clock order)", y=0.985)
     return C.save(fig, out_dir, "model_m6_groups.png", log)
 
 
