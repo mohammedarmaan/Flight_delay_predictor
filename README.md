@@ -145,7 +145,7 @@ Run every command below from the repository root. Each pipeline script writes a 
 ```bash
 .venv/bin/python scripts/download_bts.py       # BTS monthly zips -> data/raw/, trimmed parquet -> data/clean/ontime_*.parquet
 .venv/bin/python scripts/download_weather.py   # NOAA LCD v2, 30 airports x 2024-2026 -> data/weather/
-.venv/bin/python -m src.weather.manifest       # compares data/weather/ with scripts/weather_manifest.csv (SHA-256 per file)
+.venv/bin/python -m src.weather.manifest       # compares data/weather/ with scripts/weather_manifest.csv
 .venv/bin/python -m src.utils.raw_summary      # raw counts
 ```
 
@@ -153,7 +153,7 @@ Expected raw counts:
 - 18,809,412 flights, of which 12,185,464 are from the top-30 origins;
 - 1,047,026 weather records in the study window.
 
-**Weather data caveat.** NOAA revises past LCD files. The project used a frozen copy downloaded on 10 December 2026, and `scripts/weather_manifest.csv` holds the SHA-256 of every file in it. A new download may differ in a few files. The manifest check names those files, and the weather-dependent hashes below will then differ slightly. The BTS data were downloaded on 8 December 2026 (2026 months) and 10 December 2026 (2024–2025).
+**Weather data caveat.** NOAA revises past LCD files. The project used a frozen copy downloaded on 10 December 2026, and `scripts/weather_manifest.csv` records every file in it. A new download may differ in a few files. The manifest check names those files, and the weather-dependent outputs will then differ slightly. The BTS data were downloaded on 8 December 2026 (2026 months) and 10 December 2026 (2024–2025).
 
 ### 3. Pipeline
 
@@ -161,31 +161,21 @@ Run the steps in this order. Each output is validated against `src/schemas.py` b
 
 | Step | Command | Output | Check |
 |---|---|---|---|
-| Clean weather | `python -m src.weather.clean` | `data/clean/weather_hourly.parquet` (701,550 rows = 30 airports × 23,385 hours) | content hash `88ae7a2c…98872` |
-| Clean flights | `python -m src.flights.clean` | `data/clean/flights_all.parquet` (18,809,410), `flights_clean.parquet` (11,951,549) | counts in log |
-| Features | `python -m src.build_features` | `data/features/features.parquet` (11,951,549 × 61; 56 features) | content hash `d1b3e0ea…40d1` |
-| Transactions | `python -m src.mining.transactions` | `data/mining/transactions.parquet` (2,803,339 delayed flights) | content hash `31d1b5c6…cdf99` |
-| Rules | `python -m src.mining.rules` (add `--check-mlxtend` to compare with mlxtend, about 2.7 h) | `data/mining/rules.parquet` (2,637 candidates, 148 kept, 14 highlights) | content hash `3e1352db…4753` |
+| Clean weather | `python -m src.weather.clean` | `data/clean/weather_hourly.parquet` (701,550 rows = 30 airports × 23,385 hours) | at least 96.9% of hours covered at every airport |
+| Clean flights | `python -m src.flights.clean` | `data/clean/flights_all.parquet` (18,809,410), `flights_clean.parquet` (11,951,549) | 233,912 cancelled or diverted flights dropped |
+| Features | `python -m src.build_features` | `data/features/features.parquet` (11,951,549 × 61; 56 features) | 23.5% delayed |
+| Transactions | `python -m src.mining.transactions` | `data/mining/transactions.parquet` (2,803,339 delayed flights) | train 2,054,055 / validation 321,692 / test 427,592 |
+| Rules | `python -m src.mining.rules` (add `--check-mlxtend` to compare with mlxtend, about 2.7 h) | `data/mining/rules.parquet` (2,637 candidates, 148 kept, 14 highlights) | 4,266 frequent itemsets |
 | Baselines | `python -m src.model.baselines` | log only (validation scores) | prev-leg F1 0.2863 |
-| Train and tune | `python -m src.model.train` (about 5 h; `--smoke` for a quick end-to-end run) | `models/*.joblib`, `models/final_model.joblib`, `reports/figures/train_*.png` | validation score hash `3d3142c3…310f` |
-| Test (once) | `python -m src.model.test_run` | `data/features/test_predictions.parquet` | content hash `cc7c67db…8453` |
-| Model analysis | `python -m src.analysis.model_analysis` | figures M1–M6, M9; per-group tables in the log | checks the three hashes above |
+| Train and tune | `python -m src.model.train` (about 5 h; `--smoke` for a quick end-to-end run) | `models/*.joblib`, `models/final_model.joblib`, `reports/figures/train_*.png` | final LightGBM: validation PR-AUC 0.651, threshold 0.2731 |
+| Test (once) | `python -m src.model.test_run` | `data/features/test_predictions.parquet` | F1 0.616, PR-AUC 0.708, ROC-AUC 0.818 |
+| Model analysis | `python -m src.analysis.model_analysis` | figures M1–M6, M9; per-group tables in the log | checks its inputs against the saved model and predictions |
 | SHAP | `python -m src.analysis.shap_analysis` | figures M7, M8 (about 7 min) | SHAP sums equal the saved scores |
-| Ablation | `python -m src.analysis.ablation` | figure M10 (about 55 min; validation only) | the control refit reproduces `3d3142c3…310f` |
+| Ablation | `python -m src.analysis.ablation` | figure M10 (about 55 min; validation only) | the control refit reproduces the final model's validation scores |
 | Mining figures | `python -m src.analysis.mining_figures` | figures F1–F9 | the sensitivity cell at 0.5% / +10% reproduces `rules.parquet` |
 | Sample records | `python -m src.analysis.sample_records` | log only (3 flights traced through every table) | |
 
-Use `.venv/bin/python` for `python` in the table above. Full hashes:
-
-| File | SHA-256 |
-|---|---|
-| `weather_hourly` (content) | `88ae7a2c06f5f8b500855f2e7dcb4e307d5d6ee30b4f42c0c676c1bd8af98872` |
-| `features` (content) | `d1b3e0ea09c37d9b63bfd794b8cbc9bd3119543b962ef326a8b4483cd61040d1` |
-| `features.parquet` (file, stored in the model bundle) | `ea9dd4fb0fc54dd8b190b08c8b0c7c70ccd97d1356430585423ce21809c9a9de` |
-| `transactions` (content) | `31d1b5c63a4ffecb915332375c1bbfb33f4ad50efd91c3af0cc6f6fe4e3cdf99` |
-| `rules` (content) | `3e1352dba32ff306b2cda46495f912139d1242d22f892befacd5432d74b64753` |
-| final model's validation scores | `3d3142c3623507536c5e81efead675291d656a89c2ac6edac9580331e7a5310f` |
-| `test_predictions` (content) | `cc7c67dbe0397378c872fa3aa126a09009f6aa511ca17d66b4815b4464c58453` |
+Use `.venv/bin/python` for `python` in the table above.
 
 **Notes**
 - **The test set is read only by `src.model.test_run`.** It refuses to run if `test_predictions.parquet` already exists or if `features.parquet` is not the file the model was trained on. The analysis scripts work from the saved predictions and never score test rows again.
