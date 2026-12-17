@@ -24,3 +24,7 @@ models/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Working files kept locally, not in the repo (final submission)
+project_log/
+CLAUDE.md
