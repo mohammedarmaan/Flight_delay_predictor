@@ -23,9 +23,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 5: D-028 rev 1 model analysis in `src/analysis/` (per-group test report, SHAP, 20 + 20 predictions), then the D-027 mining figures and `sample_records.py` (D-029).
+**Now:** Step 5: D-028 model analysis (PR #35) and the D-027 mining figures and `sample_records.py` (D-029, `s5-mining-figures`) done; 491 tests pass. Next: my Step 5 findings.
 **Next:** write my Step 5 findings in `project_log/` for Armaan's agreement; review Armaan's rules cross-check findings.
-**Waiting on:** Armaan's agreement to close Step 4 (this PR).
+**Waiting on:** nothing
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -71,6 +71,8 @@
 - 2026-12-16: D-029 rev 2 approved by both (Armaan ticked on PR #29; repo made public by Armaan) and merged. Applied item 8: `plan.md` Step 6 and the `CLAUDE.md` roles paragraph.
 - 2026-12-16: Armaan's LightGBM validation score hash matches mine (D-024 item 8: 4 of 4). Reviewed `s4-train` @ 5082123 (PR #30): 461 tests pass; the changes since c9c9a37 (baseline YES/NO line and test, blank line) are fine. PR #30 conflicts with `main` and needs a `main` merge.
 - 2026-12-16: checked `test_predictions.parquet` (hash, schema, keys and labels against `features.parquet`, metrics recomputed from the saved scores: all match Armaan's). D-028 rev 1 (groups compared by ROC-AUC) approved and merged (PR #32). Armaan merged `main` into `s4-train`; 461 tests pass; approved and merged PR #30. 461 tests pass on `main`. Closed Step 4 (Current step is now Step 5).
+- 2026-12-16: Step 5: wrote `src/analysis/` (common, model_analysis, shap_analysis) per D-028 rev 1 with 19 tests (480 pass). Ran both on the real data: inputs checked, test metrics from the saved scores with bootstrap intervals, per-group reports for 7 groupings, SHAP on 50,040 test rows (matches the saved scores to 1e-13, top 10 stable), 40 flights, figures M1–M9.
+- 2026-12-16: wrote `src/analysis/mining_figures.py` (D-027) and `sample_records.py` (D-029 item 5), optional `min_support` / `parent_margin` in `rules.py` (defaults unchanged, hash unchanged), 11 tests (491 pass). Ran both: 9 mining figures, the D-025 cell of the sensitivity grid reproduces `rules.parquet`; sample records logged.
 
 ---
 
