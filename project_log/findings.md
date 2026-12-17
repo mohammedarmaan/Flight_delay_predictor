@@ -81,6 +81,66 @@ None open. `arrived_late` is answered in F-4 and `no_prev_leg` in F-5 (Armaan, 2
 
 ## Armaan: rules cross-check (D-026)
 
-*(Armaan's section: the rules and pruning, 10 transactions behind top rules, contradictions between related rules.)*
+**Sources.** `data/mining/transactions.parquet` and `rules.parquet` rebuilt on my machine from the committed code (`logs/transactions_20261216-2145.log`, `logs/rules_20261216-2146.log`); raw BTS zips (`data/raw/`) and raw NOAA LCDv2 files (`data/weather/`); Achintya's `mining_figures` log and figures (PR #36). Training period (2024–2025) only, as in D-022 and D-025; the test months are not read. The checks use plain pandas, not the code in `src/mining/`.
+
+### X-1. The inputs are the ones Achintya used
+- Rebuilt `transactions.parquet`: 2,803,339 rows, content hash 31d1b5c6…cdf99. Rebuilt `rules.parquet`: 2,637 candidates, 148 kept, 14 highlights, content hash 3e1352db…4b64753. Both equal to Achintya's.
+- PR #36's mining figures (F1–F9) regenerate byte-identical on my machine, and its real-data test passes (the D-025 cell of the sensitivity grid gives `rules.parquet` again).
+
+### X-2. The measures and the pruning are correct
+Recomputed for all 2,637 candidate rules from the transactions with boolean masks (not `rules.py`):
+- support, confidence, lift, leverage, conviction and antecedent support: identical (largest difference 0);
+- minimum support: the smallest rule count is 10,280, above 0.5% of 2,054,055 (10,271);
+- status, with exact integer comparisons in D-025 order (confidence 0.03, lift > 1, parent margin +10% against every proper subset including the empty antecedent): 0 mismatches. Kept 148, dropped by lift 1,048, by parent margin 1,440, by confidence 1;
+- `beaten_by` (the strongest parent that failed the rule): 0 mismatches;
+- stability columns (support, confidence, lift on Jan–Apr 2024–25 and Jan–Apr 2026) for the 134 checkable kept rules: identical; the 14 others have no antecedent transaction in those months. `stable` under D-025 item 8: 120 of 134, the same 120.
+- As noted when approving D-025: the 0.03 confidence floor removes 1 rule, so lift and the parent margin do the pruning. The report should say so.
+
+### X-3. Ten transactions behind the top rules match the raw data
+The 10 highlight rules with the highest lift, one supporting training transaction each (seed 6220). Every item of each transaction was checked against the raw files: carrier, origin, season, departure hour, distance, cause (the largest raw delay-cause column, BTS order for ties) and severity (raw `ArrDelay`) from the BTS row; the previous-leg item from the raw rows of the same tail, at the cutoff; weather items from the raw NOAA reports near the scheduled departure (origin) and arrival (destination, top 30 only).
+
+| # | Rule | Flight | Result |
+|---|---|---|---|
+| 1 | `Carrier=OO → Cause=Weather` | OO 3754 SEA→GEG 2024-12-20 | all items match (weather 22 min, clear at SEA: the weather was elsewhere) |
+| 2 | `Wx=Rain → Cause=Weather` | WN 990 LAS→OAK 2024-02-20 | all match (light rain at LAS 12:56 LST) |
+| 3 | `Carrier=AA, PrevLeg=NotDeparted → Cause=LateAircraft` | AA 2385 MCO→DFW 2024-07-21 | all match (inbound left CLT 20:26, cutoff 17:44) |
+| 4 | `Dist=Medium, PrevLeg=NotDeparted → Severity=180+` | DL 1724 BNA→BOS 2025-06-14 | all match (942 mi, 195 min late) |
+| 5 | `PrevLeg=NotDeparted → Severity=180+` | B6 2251 BOS→MCO 2025-08-14 | all match (thunderstorm and rain at MCO at the scheduled arrival) |
+| 6 | `DestWx=Rain → Cause=NAS` | UA 2209 SFO→EWR 2025-05-21 | all match (rain at EWR; visibility 4.828 km = 3 mi, correctly not `LowVis`) |
+| 7 | `Wx=Snow → Cause=NAS` | NK 107 ORD→LAX 2025-03-05 | all match (snow, visibility 4.0 km at ORD; previous leg landed the night before, so no previous-leg item) |
+| 8 | `PrevLeg=NotDeparted → Cause=LateAircraft` | B6 981 BOS→RIC 2025-03-24 | all match |
+| 9 | `Carrier=OO, DepHour=Morning → Cause=Carrier` | OO 5550 ORD→CHA 2024-06-09 | all match |
+| 10 | `Carrier=AA, PrevLeg=NotDeparted → Severity=60-180` | AA 1545 PHX→BNA 2024-10-25 | all match |
+
+- **The weather join behaves as designed (D-019).** The hour bucket of the scheduled time is used, so a later report doesn't count. At ORD (#7), the 16:51 report (wind 10.3 m/s, gust 15.4) is after the 16:45 departure and correctly adds no `Wind=High`. At LAX (#7, 19:35 arrival), the 19:00 hour (rain, 3.2 km) is used rather than a 19:22 special report without rain.
+- **Two of the ten are aircraft swaps, which supports the F-5 caveat.** In #9 the inbound plane (OO 5309 SBN→ORD) was scheduled to land 55 min *after* this flight's scheduled departure. In #10 (AA 1574 EUG→PHX) it was 88 min after. Both are negative scheduled turnarounds, both delayed.
+- **Five highlight rules recomputed straight from the raw zips,** with no pipeline code: the ones whose items are raw BTS fields (`Carrier=OO → Cause=Carrier` and `→ Cause=Weather`, `Carrier=OO, DepHour=Morning → Cause=Carrier`, `Carrier=AS → Severity=15-60`, `Carrier=WN, DepHour=Morning → Severity=15-60`). Delayed, not cancelled or diverted flights from the top 30 in 2024–2025: 2,054,055, the same count as the training transactions. Support, confidence and lift are identical to `rules.parquet` to 6 decimals.
+
+### X-4. Contradictions between related rules
+- **No logical contradictions.**
+  - No antecedent, and no pair of nested antecedents, is kept for both `Severity=15-60` and `Severity=180+`.
+  - Three antecedents are kept for both `60-180` and `180+`, which is consistent: long delays.
+  - Six antecedents are kept for two causes (e.g. `DepHour=Morning → Cause=Carrier` and `→ Cause=NAS`). Both can sit above their base rates because another cause (here late aircraft) is below its own, and the confidences sum to under 1.
+  - No kept rule combines snow with summer.
+- **Kept rules are averages: 14 of the 148 reverse in a narrower group.** For these 14, a more specific candidate with the same consequent has lift ≤ 1 (50 pairs). The parent margin only checks that a rule beats its more general rules, not the other way round. The reversing rules are `dropped_lift`, so they never show in the kept list. Most are expected:
+  - `Carrier=WN → Cause=LateAircraft` (lift 1.28) and `Carrier=AA → Cause=LateAircraft` (1.16) fall below 1 in the morning (0.66, 0.79), when first flights have no inbound plane;
+  - `Carrier=WN → Severity=15-60` (1.11) falls below 1 when the previous leg hasn't departed (0.67–0.77): those delays run longer.
+
+  The report should present kept rules as "on average", not as true for every subgroup.
+- **One highlight reverses for one carrier, which points to how causes are reported.**
+  - `PrevLeg=NotDeparted → Cause=LateAircraft` (confidence 0.694, lift 1.81) drops to 0.305 (lift 0.80) for SkyWest: `Carrier=OO, PrevLeg=NotDeparted` delays are coded `Carrier` 41.6% of the time instead.
+  - Together with the highlights `Carrier=OO → Cause=Carrier` (lift 1.63) and `→ Cause=Weather` (3.05), and transaction #9 (OO, inbound plane late, coded 55 min carrier), this suggests SkyWest codes delays from a late inbound plane as carrier delays more often than others do.
+  - BTS delay causes are reported by each airline. So rules from a carrier to a cause partly describe how that carrier codes its delays, not only how it operates. This belongs in the report's limitations.
+- **Changes over time.**
+  - `Origin=SAN → Cause=NAS` is the only kept rule with lift ≤ 1 on Jan–Apr 2026 (0.96); it is already marked not stable.
+  - `Wx=Rain → Cause=Weather` (a highlight) is `stable` under D-025's absolute rule (confidence 0.076 → 0.056, within 0.05), but that is a 26% relative drop.
+  - Its monthly lift (F6) has a seasonal cycle, about 3.0–4.3 in summer and 1.5–2.4 in winter. On top of that it is lower in the same months of 2025–26: September–November 2.2–3.2 in 2024 vs 1.5–1.7 in 2025; December 1.79 vs 1.03; January 1.51 (2024) and 2.39 (2025) vs 1.08 (2026).
+  - So the drift Achintya noted is partly seasonal and partly real. The report should flag this rule as weakening rather than list it as a plain stable highlight.
+  - `Carrier=OO → Severity=180+` (+44% relative, not a highlight) is the other loose case from my D-025 note.
+
+### X-5. Notes for the report
+- Lift and the parent margin do the pruning; the confidence floor removes one rule (X-2).
+- The rules were checked against the raw data at three levels: every measure recomputed, 10 transactions traced to the raw files, and five rules recomputed from the raw zips (X-2, X-3).
+- Limitations: delay causes are reported by the carriers (X-4, SkyWest); kept rules are averages that can reverse in subgroups (X-4); `Wx=Rain → Cause=Weather` is weakening (X-4); two of ten traced transactions are aircraft swaps, consistent with the F-5 caveat on the previous-leg features (X-3).
 
 **Agreed by Achintya:** [ ] (date)
