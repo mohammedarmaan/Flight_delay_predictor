@@ -3,7 +3,7 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-17 by Achintya
+**Last updated:** 2026-12-17 by Armaan
 **Deadlines:** final report TBD · video TBD
 
 ---
@@ -82,10 +82,10 @@
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 5: rules cross-check done; my section (X-1 to X-5) is in `project_log/findings.md` on `s5-rules-check`, for Achintya's agreement.
-**Next:** agree to Achintya's findings section once the D-030 ablation results are in F-5 and F-7; then Step 6 review (D-029 item 7).
-**Waiting on:** Achintya: agreement to my findings section; D-030 results in F-5/F-7.
-**Achintya is waiting on me for:** my agreement to their findings section (after the D-030 results).
+**Now:** Step 6: reviewing Achintya's report draft (the parts in D-029 item 7: prediction parts of Project Overview, Input Data, Problem, Evidence of Success and Meaningfulness; my mining findings text; Conclusions; limitations).
+**Next:** send review notes and agree to those parts; then record the video with Achintya.
+**Waiting on:** nothing
+**Achintya is waiting on me for:** my report review (D-029 item 7).
 
 **Log**
 - 2026-12-10: reran the downloads (set YEARS = [2024, 2025, 2026], removed the extra Sep 2026 file). Raw counts match (18,809,412 / 12,185,464 / 1,100,569). `pytest`: 65 passed. Reviewed D-014 against the raw data and logged four review items.
@@ -113,6 +113,7 @@
 - 2026-12-16: merged `main` into `s4-train` (461 pass); PR #30 approved by Achintya and merged. Agreed to close Step 4 (all three done criteria met).
 - 2026-12-16: Step 5 started. Reviewed and reproduced PR #35 (480 pass; every number and all 9 model figures identical) and PR #36 (491 pass after rebuilding transactions and rules, hashes match; all 9 mining figures identical). Answered the `prev_leg_status` and `no_prev_leg` questions; raised the tail-number caveat that led to D-030.
 - 2026-12-16: rules cross-check (D-026): rebuilt transactions and rules (hashes match); all 2,637 candidates recomputed independently (measures, status, `beaten_by`, stability identical); 10 transactions traced to the raw BTS and NOAA files (all items match; 2 are aircraft swaps); 5 highlights recomputed from the raw zips; contradiction scan (14 kept rules reverse in subgroups, SkyWest cause coding, `Wx=Rain → Cause=Weather` weakening). Findings section X-1 to X-5 written.
+- 2026-12-17: reproduced the D-030 ablation (A/A′/B/C identical, M10 identical) and split B's loss (negative-turnaround flights 0.024, the rest 0.029); agreed to Achintya's findings; Achintya agreed to mine. PRs #37, #38, #39 merged (498 pass on `main` @ 7b62f7a). Step 5 closed.
 
 ---
 
@@ -127,5 +128,5 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
 | 4. Mining | Dec 1 – 7 | ✅ | ✅ | 2026-12-16 |
-| 5. Cross-check | Dec 8 – 10 | ✅ | 👀 | 2026-12-17 |
-| 6. Report and video | Dec 10 – deadline | 🔄 | ⬜ | |
+| 5. Cross-check | Dec 8 – 10 | ✅ | ✅ | 2026-12-17 |
+| 6. Report and video | Dec 10 – deadline | 🔄 | 🔄 | |
