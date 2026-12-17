@@ -3,16 +3,17 @@
 > This file is temporary. It is removed from the repo in the final commit (see CLAUDE.md rule 10).
 > **Each person edits only their own section.** The "Current step" block changes only when a step closes, on the merge that closes it. This keeps merge conflicts rare.
 
-**Last updated:** 2026-12-16 by Armaan
+**Last updated:** 2026-12-17 by Armaan
 **Deadlines:** final report TBD · video TBD
 
 ---
 
-## Current step: Step 5 (Cross-check)
+## Current step: Step 6 (Report and video)
 
-**Exit gate:** each person writes a findings section in `project_log/` and the other agrees with it (Achintya: per-group test report, SHAP and 20 + 20 predictions on Armaan's final model, D-026, D-028 rev 1; Armaan: the rules and pruning, 10 transactions behind top rules, contradictions between related rules) · `pytest` green
-**Decided for this step:** D-028 rev 1 (Step 5 model analysis and model figures); D-027 (mining figures) and D-029 (report structure, incl. `sample_records.py`) are also built from here on
-**Inputs (frozen):** `models/final_model.joblib` (LightGBM 255 leaves / min_child_samples 3000, threshold 0.273099, validation score hash 3d3142c3…310f); `data/features/test_predictions.parquet` (1,547,777 rows, hash cc7c67db…8453). The test set is never scored again.
+**Exit gate:** every row of the D-029 checklist in `plan.md` Step 6 is met and the template's format is followed exactly; Armaan has agreed to the parts listed there (D-026 item 3, D-029 item 7); all figures and sample records can be regenerated from scripts; copied code is cited. Both write and record the video.
+**Decided for this step:** D-029 rev 2 (report structure); D-027 and D-028 rev 2 (figures); D-030 (ablation, reported with the tail-number limitation)
+**Inputs (frozen):** `reports/figures/`, `project_log/findings.md` and the Step 5 run logs. The report is written in LaTeX on Overleaf, outside the repo (not committed).
+**Step 5 closed:** 2026-12-17 (PRs #35 model analysis, #36 mining figures and sample records, #37 findings and D-030, #38 rules cross-check, #39 D-030 ablation and D-028 rev 2 figures merged to `main`). Exit gate met: both findings sections are in `project_log/findings.md`, each agreed by the other (Armaan on F-1 to F-7, Achintya on X-1 to X-5, both 2026-12-17); 498 tests pass on `main` @ 7b62f7a.
 **Step 4 closed:** 2026-12-16 (PRs #20 D-025, #21 D-024, #22 rules, #25 D-024 wording, #30 train and test run merged to `main`). Exit gate met: final LightGBM beats both baselines on validation (PR-AUC 0.6506 / F1 0.5762 vs. prev_leg_late 0.2600 / 0.2863, always-on-time 0.2249 / 0) and on test (PR-AUC 0.708 / F1 0.616 / ROC-AUC 0.818 vs. prev_leg_late 0.309 / 0.312 / 0.556, always-on-time 0.276 / 0); test metrics recomputed from the saved predictions on Achintya's machine; features sha and all four validation score hashes identical on both machines (D-024 item 8); train–validation PR-AUC gaps (forest 0.178, LightGBM 0.085) explained as variance by the size and complexity curves (validation still rising with more rows, flat across capacity); `rules.parquet` 2,637 candidates with status and `beaten_by` (kept 148, dropped by confidence 1, lift 1,048, parent margin 1,440), 14 highlights, hash 3e1352db…4753 reproduced on both machines and equal to `mlxtend` on all training data; 461 tests pass on `main` (1346e8c). Step 4 decisions: final model and search space (D-024 rev 1), minimum support 0.5%, minimum confidence 0.03, parent margin +10% (D-025 rev 1).
 **Step 3 closed:** 2026-12-14 (PRs #14 D-021, #15 D-022, #16 D-023, #17 transactions, #18 split, baselines and evaluation merged to `main`). Exit gate met: baselines' validation scores logged and reproduced on both machines (prev_leg_late F1 0.2863 / PR-AUC 0.2600 / ROC-AUC 0.5601; always on time PR-AUC 0.2249); `evaluate.py` unit-tested on a hand-checked example; `data/mining/transactions.parquet` 2,803,339 transactions = delayed flights, content hash `31d1b5c6…df99` reproduced on both machines; item distribution logged; 359 tests pass. Step 3 decisions: full-data time checks replace the BTS spot-check (D-021); cause tie-break in BTS order, `Cause=Unknown` for 90 flights, bin edges, weather at the scheduled times, previous leg at the cutoff, mining on the training period only (D-022 rev 1); split, baselines, metrics, threshold, per-group reports and learning curves (D-023).
 **Step 2 closed:** 2026-12-13 (PRs #10 flight features, #11 weather, holidays and `build_features`, #12 log merged to `main`; D-019 and D-020 approved). Exit gate met: `data/features/features.parquet` 11,951,549 x 61, schema-valid, no never-feature columns, content hash `d1b3e0ea…40d1` reproduced on both machines; leakage tests for weather, the assembly, previous leg and congestion; missing share per feature logged; 235 tests pass. Step 2 decisions: feature list (D-019, D-020), destination weather used (D-019), `prev_leg_status` categories unchanged (D-020), no historical delay rates in v1 (D-020).
@@ -23,9 +24,9 @@
 
 ## Achintya (weather + rule mining)
 
-**Now:** Step 5: model analysis (#35), mining figures (#36) merged; findings and D-030 in PR #37; D-030 ablation done on `s5-ablation` (498 tests pass). Waiting for Armaan's agreement to my findings and his rules cross-check.
-**Next:** write my Step 5 findings in `project_log/` for Armaan's agreement; review Armaan's rules cross-check findings.
-**Waiting on:** nothing
+**Now:** Step 6: report drafted in LaTeX (outside the repo) with Armaan's ablation split; zip sent to Armaan for his D-029 item 7 review.
+**Next:** apply Armaan's review; video script with Armaan.
+**Waiting on:** Armaan: review of the report parts in D-029 item 7; BTS and NOAA download dates for the references.
 **Armaan is waiting on me for:** nothing
 
 **Log**
@@ -74,15 +75,17 @@
 - 2026-12-16: Step 5: wrote `src/analysis/` (common, model_analysis, shap_analysis) per D-028 rev 1 with 19 tests (480 pass). Ran both on the real data: inputs checked, test metrics from the saved scores with bootstrap intervals, per-group reports for 7 groupings, SHAP on 50,040 test rows (matches the saved scores to 1e-13, top 10 stable), 40 flights, figures M1–M9.
 - 2026-12-16: wrote `src/analysis/mining_figures.py` (D-027) and `sample_records.py` (D-029 item 5), optional `min_support` / `parent_margin` in `rules.py` (defaults unchanged, hash unchanged), 11 tests (491 pass). Ran both: 9 mining figures, the D-025 cell of the sensitivity grid reproduces `rules.parquet`; sample records logged.
 - 2026-12-16: Step 5 findings written (`project_log/findings.md`, PR #37) with Armaan's answers (`arrived_late`, `no_prev_leg`) and his tail-number caveat. Proposed D-030 (ablation of the tail-linked previous-leg features); approved by both with Armaan's notes. Ran it: control reproduces the bundle, fitting noise ~0, without turnaround validation PR-AUC −0.057, without all three −0.226. D-028 rev 2 (M6 hours in clock order).
+- 2026-12-16: D-030 ablation run (`src/analysis/ablation.py`, PR #39; 498 tests pass): validation PR-AUC A 0.6506, A' 0.6506, B (no `sched_turnaround_min`) 0.5937, C (no tail-linked features) 0.4245. Results added to F-5 and F-7; Armaan reproduced all four exactly.
+- 2026-12-17: agreed to Armaan's findings (X-1 to X-5). Merged #37, #38 and #39 (append-only conflicts in `progress.md` and `test_log.md`, all rows kept in date order). 498 tests pass on `main` @ 7b62f7a. Step 5 closed; Current step is Step 6. Report drafted in LaTeX outside the repo.
 
 ---
 
 ## Armaan (flights + prediction)
 
-**Now:** Step 5: rules cross-check done; my section (X-1 to X-5) is in `project_log/findings.md` on `s5-rules-check`, for Achintya's agreement.
-**Next:** agree to Achintya's findings section once the D-030 ablation results are in F-5 and F-7; then Step 6 review (D-029 item 7).
-**Waiting on:** Achintya: agreement to my findings section; D-030 results in F-5/F-7.
-**Achintya is waiting on me for:** my agreement to their findings section (after the D-030 results).
+**Now:** Step 6: reviewing Achintya's report draft (the parts in D-029 item 7: prediction parts of Project Overview, Input Data, Problem, Evidence of Success and Meaningfulness; my mining findings text; Conclusions; limitations).
+**Next:** send review notes and agree to those parts; then record the video with Achintya.
+**Waiting on:** nothing
+**Achintya is waiting on me for:** my report review (D-029 item 7).
 
 **Log**
 - 2026-12-10: reran the downloads (set YEARS = [2024, 2025, 2026], removed the extra Sep 2026 file). Raw counts match (18,809,412 / 12,185,464 / 1,100,569). `pytest`: 65 passed. Reviewed D-014 against the raw data and logged four review items.
@@ -110,6 +113,7 @@
 - 2026-12-16: merged `main` into `s4-train` (461 pass); PR #30 approved by Achintya and merged. Agreed to close Step 4 (all three done criteria met).
 - 2026-12-16: Step 5 started. Reviewed and reproduced PR #35 (480 pass; every number and all 9 model figures identical) and PR #36 (491 pass after rebuilding transactions and rules, hashes match; all 9 mining figures identical). Answered the `prev_leg_status` and `no_prev_leg` questions; raised the tail-number caveat that led to D-030.
 - 2026-12-16: rules cross-check (D-026): rebuilt transactions and rules (hashes match); all 2,637 candidates recomputed independently (measures, status, `beaten_by`, stability identical); 10 transactions traced to the raw BTS and NOAA files (all items match; 2 are aircraft swaps); 5 highlights recomputed from the raw zips; contradiction scan (14 kept rules reverse in subgroups, SkyWest cause coding, `Wx=Rain → Cause=Weather` weakening). Findings section X-1 to X-5 written.
+- 2026-12-17: reproduced the D-030 ablation (A/A′/B/C identical, M10 identical) and split B's loss (negative-turnaround flights 0.024, the rest 0.029); agreed to Achintya's findings; Achintya agreed to mine. PRs #37, #38, #39 merged (498 pass on `main` @ 7b62f7a). Step 5 closed.
 
 ---
 
@@ -123,6 +127,6 @@ Status legend: ⬜ not started · 🔄 in progress · 👀 in review · ✅ merg
 | 1. Clean | Nov 19 – 23 | ✅ | ✅ | 2026-12-13 |
 | 2. Features | Nov 24 – 27 | ✅ | ✅ | 2026-12-13 |
 | 3. Prep | Nov 27 – 30 | ✅ | ✅ | 2026-12-14 |
-| 4. Mining | Dec 1 – 7 | ✅ | ✅ | |
-| 5. Cross-check | Dec 8 – 10 | ⬜ | 👀 | |
-| 6. Report and video | Dec 10 – deadline | ⬜ | ⬜ | |
+| 4. Mining | Dec 1 – 7 | ✅ | ✅ | 2026-12-16 |
+| 5. Cross-check | Dec 8 – 10 | ✅ | ✅ | 2026-12-17 |
+| 6. Report and video | Dec 10 – deadline | 🔄 | 🔄 | |
