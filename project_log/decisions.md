@@ -660,3 +660,37 @@ A decision is APPROVED only when both boxes are ticked. Claude Code writes new e
   - (5) Hand-copied records in the report: quicker, but not regenerable (Step 6: "all figures can be regenerated from scripts").
 - **Approved by:** [x] Achintya (2026-12-16) [x] Armaan (2026-12-16, revision 2; repo already made public on 2026-12-16, so item 6's "at the final commit" is already met)
 - **Applied (2026-12-16):** item 8 done: `plan.md` Step 6 (checklist, limitation placement, review scope, structure) and the `CLAUDE.md` roles paragraph. Item 6 is already met: Armaan made the repo public on 2026-12-16, before the final commit.
+
+### D-030: Measure how much the final model relies on the tail-linked previous-leg features (validation only)
+- **Status:** PROPOSED (2026-12-16, Achintya)
+- **Scope:** a validation-only ablation of the final LightGBM, to quantify a limitation raised in Step 5. It adds findings about Armaan's model, so it needs **both** approvals (CLAUDE.md rule 2; not covered by the D-026 item 6 exception). The final model, its threshold, the test predictions and every test number stay as they are. The test set is not read.
+- **Evidence:**
+  - Step 5 SHAP (`logs/shap_analysis_20261216-1953.log`): `sched_turnaround_min` is the top feature by mean |SHAP| (0.430), `prev_leg_status` 2nd (0.394), `prev_leg_known_delay_min` 4th (0.347).
+  - Negative scheduled turnaround: 1.5% of training flights, 94.0% of them delayed, against 21.3% of the rest (Achintya, checked by Armaan).
+  - Armaan's caveat (2026-12-16): the previous-leg link (D-012) is keyed on BTS `tail_number`, the aircraft that actually flew. A negative turnaround is most likely a same-day aircraft swap, and the data can't show whether the swap was decided before or after the cutoff. So part of the signal of all three previous-leg features may come from after the cutoff (CLAUDE.md rule 5). The D-020 figure (97.8%) is circular and is not used as evidence.
+  - Armaan's `fit_model` hard-codes the full feature list (`P.FEATURE_COLUMNS`, `P.STRING_IDX`), so a refit with fewer features needs a mirror of its LightGBM branch.
+- **Proposal:**
+  1. **Three refits of the final LightGBM**, each on all 8,973,521 training rows with the final settings: `lgbm_params(255, 3000)`, imported unchanged; early stopping on validation PR-AUC, at most 3,000 rounds, patience 100, as in D-024.
+     - **A, control:** all 56 features. It must reproduce the bundle's validation score hash (3d3142c3…310f). That proves the mirror equals Armaan's `fit_model`, and the run stops otherwise.
+     - **B, without `sched_turnaround_min`** (55 features).
+     - **C, without all three tail-linked features** (`prev_leg_status`, `prev_leg_known_delay_min`, `sched_turnaround_min`; 53 features). This is an upper bound on how much the model leans on the tail link.
+  2. **Measures, on validation only:**
+     - PR-AUC, ROC-AUC, and F1 at each refit's own validation-chosen threshold (`choose_threshold`); also F1 at the frozen 0.2731;
+     - the best iteration;
+     - paired bootstrap 95% intervals of the differences B − A and C − A (1,000 resamples of validation rows, the same resample for every model, seed 6220);
+     - ROC-AUC by departure hour and by `prev_leg_status` for A, B and C, to see where the loss falls.
+  3. **Interpretation, fixed before the run:**
+     - If B loses ≤ 0.01 validation PR-AUC against A, the report keeps the headline, with the caveat as a limitation and B's numbers as support.
+     - If B loses more, the report says the model's lead partly rests on a feature that may carry post-cutoff information, and gives B's validation numbers next to the final model's.
+     - C is reported either way, as the bound.
+     - **No refit becomes the final model,** and none is scored on test: choosing a model after the test run would break the single test run (D-024 item 6). The ablation only measures; it never selects.
+  4. **Code and outputs:** `src/analysis/ablation.py` (Achintya's folder) imports Armaan's `lgbm_params`, `to_matrix`, `choose_threshold` and `metrics` without changing them. The validation rows are read with `guard_not_test`. Its only output is `logs/ablation_<YYYYmmdd-HHMM>.log`, plus one appendix figure, `reports/figures/model_m10_ablation.png` (validation PR-AUC and ROC-AUC for A, B and C with the paired intervals). No model file is saved. Run time about 40 minutes (three fits of about 12 minutes each).
+  5. **Tests:** column subsetting keeps the categorical indices correct; on synthetic data the mirror gives the same booster scores as `fit_model` with all features; the paired bootstrap is reproducible and its interval contains the point difference; no test row is read.
+  6. **After the run:** the results go into `findings.md` F-5 and F-7 (Achintya's section, for Armaan's agreement) and into the report's Evidence of Meaningfulness: Prediction, as D-029 item 3 places limitations.
+- **Alternatives:**
+  - (1) Keep it as a limitation only (Armaan's suggestion): no run, but the report could only say the strongest feature "may" use post-cutoff information, with no size attached.
+  - (1) Only set negative turnarounds to missing: narrower, but a swap can also change `prev_leg_status` without a negative turnaround, so C is still needed for the bound.
+  - (1) Replace the column with missing values instead of dropping it, to reuse `fit_model` unchanged: no mirror needed, but the dead column still takes a slot in LightGBM's 80% feature sampling, which slightly handicaps B and C.
+  - (3) Score B and C on test: rejected; it would be a second look at the test set.
+  - (1) Retrain all four model types without the features: much longer, and only the final model's reliance matters for the report.
+- **Approved by:** [x] Achintya (2026-12-16) [ ] Armaan
