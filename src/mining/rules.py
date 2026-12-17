@@ -184,7 +184,7 @@ def candidate_rules(sup: Dict[Itemset, int], n: int) -> pd.DataFrame:
 
 
 def _parent_failure(ante: List[str], cons: str, n_rule: int, n_ante: int,
-                    sup: Dict[Itemset, int], n: int) -> Optional[str]:
+                    sup: Dict[Itemset, int], n: int, margin: Fraction = PARENT_MARGIN) -> Optional[str]:
     """The parent rule this rule fails to beat by the margin (highest parent confidence), or None.
 
     Parents are every proper subset of the antecedent, including the empty one, whose
@@ -197,15 +197,19 @@ def _parent_failure(ante: List[str], cons: str, n_rule: int, n_ante: int,
             sub_s = frozenset(sub)
             n_p = sup[sub_s] if sub else n
             n_pc = sup[sub_s | {cons}]
-            if PARENT_MARGIN.denominator * n_rule * n_p < PARENT_MARGIN.numerator * n_pc * n_ante:
+            if margin.denominator * n_rule * n_p < margin.numerator * n_pc * n_ante:
                 key = (Fraction(n_pc, n_p), rule_text(sub, cons))
                 if worst is None or key[0] > worst[0] or (key[0] == worst[0] and key[1] < worst[1]):
                     worst = key
     return None if worst is None else worst[1]
 
 
-def apply_filters(r: pd.DataFrame, sup: Dict[Itemset, int], n: int) -> pd.DataFrame:
-    """Status (first filter failed) and ``beaten_by``, in D-025 order: confidence, lift, parent."""
+def apply_filters(r: pd.DataFrame, sup: Dict[Itemset, int], n: int,
+                  parent_margin: Fraction = PARENT_MARGIN) -> pd.DataFrame:
+    """Status (first filter failed) and ``beaten_by``, in D-025 order: confidence, lift, parent.
+
+    ``parent_margin`` is only changed by the D-027 sensitivity grid; the default is D-025's.
+    """
     status, beaten = [], []
     for ante, c, nr, na, nc in zip(r["antecedent"], r["consequent"], r["n_rule"], r["n_ante"], r["n_cons"]):
         if MIN_CONFIDENCE.denominator * nr < MIN_CONFIDENCE.numerator * na:
@@ -213,7 +217,7 @@ def apply_filters(r: pd.DataFrame, sup: Dict[Itemset, int], n: int) -> pd.DataFr
         elif not nr * n > nc * na:
             status.append("dropped_lift"); beaten.append(None)
         else:
-            parent = _parent_failure(ante, c, nr, na, sup, n)
+            parent = _parent_failure(ante, c, nr, na, sup, n, parent_margin)
             status.append("kept" if parent is None else "dropped_parent"); beaten.append(parent)
     return r.assign(status=status, beaten_by=pd.array(beaten, dtype="string"))
 
@@ -324,18 +328,23 @@ def add_highlights(r: pd.DataFrame, per_consequent: int = HIGHLIGHTS_PER_CONSEQU
 # Pipeline
 # ---------------------------------------------------------------------------
 
-def mine_rules(tx: pd.DataFrame) -> Tuple[pd.DataFrame, Dict]:
-    """Transactions -> (``RULES`` frame, stats for the log)."""
+def mine_rules(tx: pd.DataFrame, min_support: Fraction = MIN_SUPPORT,
+               parent_margin: Fraction = PARENT_MARGIN) -> Tuple[pd.DataFrame, Dict]:
+    """Transactions -> (``RULES`` frame, stats for the log).
+
+    ``min_support`` and ``parent_margin`` are only changed by the D-027 sensitivity grid;
+    the defaults are D-025's, so ``rules.parquet`` is unchanged.
+    """
     masks = period_masks(tx["flight_date"])
     rows = full_items(tx)
     dbs = {p: counted(r for r, m in zip(rows, masks[p]) if m) for p in ("train",) + S.RULE_PERIODS}
     n = int(masks["train"].sum())
-    mc = min_count(n)
+    mc = min_count(n, min_support)
     t0 = time.time()
     sup = fpgrowth_counted(dbs["train"], mc)
     secs = time.time() - t0
     r = candidate_rules(sup, n)
-    r = apply_filters(r, sup, n)
+    r = apply_filters(r, sup, n, parent_margin)
     ms = measures(r["n_rule"], r["n_ante"], r["n_cons"], n)
     for k, v in ms.items():
         r[k] = v
