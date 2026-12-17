@@ -36,7 +36,7 @@
 - **Previous leg at the cutoff:**
   - best when the previous leg hasn't departed (ROC-AUC 0.859, F1 0.858, delay rate 69.7%) or is in the air and late (0.819);
   - weakest when it already arrived late (0.715), arrived on time (0.740), or doesn't exist (0.729).
-  - Flights whose previous leg **arrived late** have only a **14.1%** delay rate, lower than `in_air_dep_on_time` (19.3%). Armaan's check: `arrived_late` means the previous leg landed at least 2 h before departure, and its median scheduled turnaround is 495 min, against 60 min for `in_air_dep_on_time`. The pattern holds in train, validation and test (15.0 / 16.6 / 14.1% vs. 15.5 / 15.1 / 19.3%). **A late previous leg only matters when the turnaround is tight.**
+  - Flights whose previous leg **arrived late** have only a **14.1%** delay rate, lower than `in_air_dep_on_time` (19.3%). Armaan's check: `arrived_late` means the previous leg landed at least 2 h before departure, and its median scheduled turnaround is 495 min, against 60 min for `in_air_dep_on_time`. The pattern holds in train, validation and test (15.0 / 16.6 / 14.1% vs. 15.5 / 15.1 / 19.3%; recomputed by `flight_date` from `features.parquet`, the same values as Armaan's table). **A late previous leg only matters when the turnaround is tight.**
 - **Airports** range from 0.777 (IAH) to 0.852 (DAL). Weakest: IAH, JFK, MSP, DTW and SEA (0.78–0.79). **Carriers** range from 0.766 (AS) to 0.844 (WN); weakest are AS, DL and UA. NK has only 242 test flights and is under the 1,000 minimum.
 - **Weather at the cutoff:**
   - At origins with thunderstorms (28,486 flights, delay rate 62.9%), the model flags **92.6%** of flights as delayed. It still ranks reasonably (ROC-AUC 0.789) and has the highest F1 of the weather groups (0.787), but it over-flags.
@@ -50,6 +50,7 @@
 - **Negative scheduled turnaround is the strongest single signal.** It means the previous leg is scheduled to land after this flight is scheduled to leave. In training, 1.5% of flights have one, and 94.0% of those are delayed, against 21.3% of the rest (checked by Armaan too). In the inspected flights it adds +5.1 to +6.1 to the log-odds.
   - **Caveat (Armaan, 2026-12-16):** the value uses only scheduled times, but the previous-leg link is keyed on BTS `tail_number`, which is the aircraft that actually flew. A negative turnaround is most likely a same-day aircraft swap, and the data can't show whether the swap was decided before or after the cutoff. So part of this feature's signal may come from information after the cutoff. The same link feeds `prev_leg_status` and `prev_leg_known_delay_min`.
   - The report keeps the finding and states this as a limitation: tail assignment comes from BTS after the fact. The D-020 figure that 97.8% of these flights left after their previous leg landed is circular (a flight can't leave before its plane lands) and is not cited.
+  - **`no_prev_leg` partly records swaps too (Armaan, 2026-12-16).** Of the 135,002 `no_prev_leg` test flights (30.5% delayed), 69% are aircraft whose previous leg ended 12 h or more earlier, mostly overnight stops: 24.6% delayed, and 13.5% before 09:00. The other 31% are aircraft whose previous leg ended at a different airport, or none was found: mostly swaps or missing legs, 43.8% delayed.
   - **To be measured under D-030 (proposed):** a validation-only refit without `sched_turnaround_min`, and without all three tail-linked features, to put a size on this caveat. The result will be added here.
 - **Other signals:**
   - a previous leg that hasn't departed (+0.9 to +2.4) and its known delay;
@@ -71,8 +72,8 @@
 - Early-morning flights are the clearest weak spot. A feature for the aircraft's previous-evening history might help, as a next step.
 - The previous-leg features link legs by the tail number BTS records after the flight. Aircraft swaps after the cutoff can't be ruled out, so part of their signal (above all a negative scheduled turnaround) may not be available at the real cutoff. Using the airline's planned tail assignment would be the fix, but that data isn't in BTS.
 
-### Question for Armaan (flight features)
-- What are the `no_prev_leg` flights mostly (first flight of the day, a missing tail number, a previous leg outside the 12 h window)? Their delay rate is 30.5%, above average. (The `arrived_late` question is answered in F-4.)
+### Questions for Armaan
+None open. `arrived_late` is answered in F-4 and `no_prev_leg` in F-5 (Armaan, 2026-12-16).
 
 **Agreed by Armaan:** [ ] (date)
 
